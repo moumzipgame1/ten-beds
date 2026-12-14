@@ -1,0 +1,4307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<title>열 개의 침대</title>
+<meta name="claude:search" content="열 사람이 흰 방에서 깨어나는 데스게임 공포 텍스트 미스터리 웹 게임의 시험판입니다. 글을 눌러 읽어 나가고, 방을 조사하고, 단서를 사람에게 내밀고, 다양한 퍼즐을 풉니다. 검은 화면에 흰 글자, 붉게 꺼지는 생존자 번호로 공포를 연출합니다. 텍스트 어드벤처, 방탈출, 추리 게임.">
+<style>
+/* 《열 개의 침대》 — 검은 배경, 흰 글자, 붉은 탈락 */
+:root {
+  --bg: #050505;
+  --ink: #e9e6e1;
+  --dim: #8a8680;
+  --faint: #3a3835;
+  --line: #1d1c1a;
+  --red: #d22b2b;
+  --red-dim: #5a1313;
+  --cast: #b8d0d6;
+  --serif: "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", "Batang", serif;
+  --sans: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  --mono: "D2Coding", "SFMono-Regular", Menlo, Consolas, monospace;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
+body { font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: 1px solid var(--faint); border-radius: 2px; padding: .6em 1em; cursor: pointer; touch-action: manipulation; }
+button:hover:not(:disabled) { border-color: var(--dim); }
+button:focus-visible { outline: 2px solid var(--cast); outline-offset: 2px; }
+button:disabled { opacity: .3; cursor: default; }
+button.danger { border-color: var(--red-dim); color: #ff8a8a; }
+.hidden { display: none !important; }
+
+#app { position: fixed; inset: 0; display: flex; justify-content: center; }
+.screen { position: absolute; inset: 0; margin: 0 auto; max-width: 760px; width: 100%; }
+
+/* ---------- 타이틀 ---------- */
+#title { display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+#titleInner { width: 100%; max-width: 420px; animation: fadeIn 2.4s ease both; }
+.titleBands { display: flex; justify-content: center; gap: 6px; font-family: var(--mono); font-size: 12px; color: var(--faint); letter-spacing: .05em; margin: 0 0 28px; }
+.titleBands .me { color: var(--ink); animation: blink 3.2s steps(1) infinite; }
+#logo { font-family: var(--serif); font-weight: 700; font-size: clamp(34px, 9vw, 52px); letter-spacing: .14em; margin: 0 0 14px; text-shadow: 0 0 18px rgba(255,255,255,.08); }
+#tagline { font-family: var(--serif); color: var(--dim); font-size: 14px; line-height: 1.7; margin: 0 0 36px; }
+#titleMenu { display: grid; gap: 10px; margin-bottom: 32px; }
+#titleMenu button { padding: .9em; letter-spacing: .2em; }
+#meta { margin: 0; font-size: 12px; color: var(--dim); display: grid; gap: 4px; text-align: left; border-top: 1px solid var(--line); padding-top: 14px; }
+#meta div { display: grid; grid-template-columns: 3em 1fr; }
+#meta dt { color: var(--faint); }
+#meta dd { margin: 0; }
+#endingCount { font-size: 12px; color: var(--faint); margin-top: 16px; }
+
+/* ---------- 게임 ---------- */
+#game { display: flex; flex-direction: column; }
+#top { position: relative; display: grid; grid-template-columns: 1fr auto auto; gap: 6px 8px; align-items: center; padding: 10px 14px 8px; border-bottom: 1px solid var(--line); background: linear-gradient(#000, rgba(0,0,0,.85)); z-index: 2; }
+#board { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.band { font-family: var(--mono); font-size: 11px; text-align: center; padding: 3px 0; border: 1px solid var(--faint); color: var(--ink); transition: color .6s, border-color .6s, background .6s; }
+.band.me { border-color: var(--ink); }
+.band.out { color: var(--red); border-color: var(--red-dim); background: rgba(210,43,43,.07); text-decoration: line-through; }
+.band.dying { animation: bandDie 1.8s ease forwards; }
+#loc { font-size: 12px; color: var(--dim); display: flex; gap: 10px; }
+#chLabel { color: var(--faint); }
+#btnRetire { font-size: 11px; padding: .35em .7em; color: #ff8a8a; border-color: var(--red-dim); }
+#btnSettings { font-size: 13px; padding: .25em .6em; }
+
+#feed { flex: 1; overflow-y: auto; padding: 22px 20px 40px; scroll-behavior: smooth; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ln { font-family: var(--serif); font-size: 16.5px; line-height: 1.85; margin: 0 0 .9em; white-space: pre-wrap; word-break: keep-all; }
+.ln.old { color: var(--dim); }
+.ln.say .who { display: block; font-family: var(--sans); font-size: 12px; color: var(--dim); letter-spacing: .05em; margin-bottom: 2px; }
+.ln.think { color: #cfc9bf; font-style: italic; }
+.ln.sys { font-family: var(--sans); font-size: 13px; color: var(--dim); border-left: 2px solid var(--faint); padding-left: 10px; }
+.ln.sysBig { font-family: var(--mono); font-size: 34px; text-align: center; letter-spacing: .2em; margin: .6em 0; }
+.ln.cast { font-family: var(--mono); font-size: 15px; color: var(--cast); letter-spacing: .02em; text-shadow: 0 0 6px rgba(184,208,214,.35); position: relative; }
+.ln.cast::before { content: "▌ 방송"; display: block; font-size: 10px; color: rgba(184,208,214,.55); letter-spacing: .2em; margin-bottom: 2px; }
+.ln.cast.typing { animation: castJitter .12s steps(2) infinite; }
+.ln.elim { font-family: var(--sans); color: var(--red); font-size: 13px; letter-spacing: .1em; text-align: center; }
+.ln.bedroom { font-family: var(--sans); color: var(--cast); font-size: 13px; text-align: center; letter-spacing: .1em; }
+.ln.gap { border-top: 1px solid var(--line); margin: 1.4em 0; }
+.caret { display: inline-block; width: .5em; animation: blink 1s steps(1) infinite; color: var(--dim); }
+
+#actions { padding: 0 16px; display: grid; gap: 8px; max-height: 45vh; overflow-y: auto; }
+#actions:not(:empty) { padding-bottom: 12px; }
+#actions .goal { font-size: 12px; color: var(--dim); margin: 2px 0 0; }
+#actions button { text-align: left; font-family: var(--serif); font-size: 15px; padding: .8em 1em; background: rgba(255,255,255,.02); animation: rise .35s ease both; }
+#actions button.seen { color: var(--dim); }
+#actions button.exit { border-color: var(--dim); }
+#actions .tapHint { text-align: center; font-size: 11px; color: var(--faint); letter-spacing: .2em; }
+
+#menubar { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); padding-bottom: var(--safe-b); background: #000; }
+#menubar button { border: 0; border-right: 1px solid var(--line); border-radius: 0; padding: 14px 0; font-size: 13px; letter-spacing: .1em; }
+#menubar button:last-child { border-right: 0; }
+#menubar button.badge::after { content: "•"; color: var(--red); margin-left: 3px; }
+
+/* ---------- 창 ---------- */
+#sheetWrap { position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 20; display: flex; align-items: flex-end; justify-content: center; animation: fadeIn .2s ease; }
+#sheet { width: 100%; max-width: 760px; max-height: 92vh; display: flex; flex-direction: column; background: #0b0b0a; border-top: 1px solid var(--faint); animation: rise .25s ease; }
+#sheetHead { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+#sheetTitle { margin: 0; font-family: var(--serif); font-size: 17px; letter-spacing: .05em; }
+#sheetClose { font-size: 12px; padding: .35em .8em; }
+#sheetBody { overflow-y: auto; padding: 16px 16px calc(20px + var(--safe-b)); }
+.sheetP { font-size: 14px; line-height: 1.7; color: var(--dim); margin: 0 0 14px; }
+.list { display: grid; gap: 8px; }
+.list button { text-align: left; }
+.tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.tabs button { font-size: 12px; padding: .4em .9em; }
+.tabs button.on { border-color: var(--ink); }
+
+/* 단서 노트 */
+.clueItem { border: 1px solid var(--faint); padding: 10px 12px; text-align: left; width: 100%; display: block; }
+.clueItem b { font-family: var(--serif); font-weight: 600; font-size: 15px; }
+.clueItem p { margin: 4px 0 0; font-size: 13px; color: var(--dim); line-height: 1.6; }
+.clueItem.used { opacity: .45; }
+.clueItem.used b::after { content: " 회수됨"; font-family: var(--sans); font-size: 11px; color: var(--red); margin-left: 4px; }
+.clueItem.sel { border-color: var(--ink); background: rgba(255,255,255,.04); }
+.people { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+.people button { font-size: 13px; padding: .6em .3em; }
+.people .num { font-family: var(--mono); color: var(--dim); font-size: 11px; display: block; }
+
+/* 퍼즐 공통 */
+.pz { display: grid; gap: 14px; }
+.pzRules { margin: 0; padding: 10px 12px 10px 28px; border: 1px dashed var(--faint); font-family: var(--serif); font-size: 14px; line-height: 1.8; color: #d6d1c9; }
+.pzRow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pzBtns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.pzBtns .go { border-color: var(--ink); }
+.pzMsg { min-height: 1.4em; font-size: 13px; color: #ff8a8a; margin: 0; }
+.pzMsg.ok { color: var(--cast); }
+.pzHint { border-left: 2px solid var(--cast); padding: 6px 10px; font-size: 13px; color: var(--cast); line-height: 1.6; }
+.pzHint small { color: var(--dim); margin-right: 6px; }
+input.pzIn { width: 100%; font: inherit; font-size: 16px; color: var(--ink); background: #000; border: 1px solid var(--faint); padding: .7em .8em; border-radius: 2px; }
+input.pzIn:focus { outline: none; border-color: var(--ink); }
+select.pzSel { font: inherit; color: var(--ink); background: #000; border: 1px solid var(--faint); padding: .4em; }
+
+/* P1 침대 배치 */
+.bedroom { position: relative; border: 1px solid var(--faint); padding: 26px 24px; display: grid; gap: 22px; }
+.bedroom .wallTag { position: absolute; font-size: 10px; color: var(--dim); letter-spacing: .1em; }
+.bedroom .tagTop { top: 6px; left: 50%; transform: translateX(-50%); }
+.bedroom .tagBottom { bottom: 6px; left: 50%; transform: translateX(-50%); }
+.bedroom .tagLeft { left: 4px; top: 22px; writing-mode: vertical-rl; }
+.bedroom .tagRight { right: 4px; bottom: 22px; writing-mode: vertical-rl; }
+.bedRow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.bed { height: 58px; border: 1px solid var(--dim); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 20px; padding: 0; }
+.bed.empty { color: var(--faint); font-size: 13px; }
+.bed.pick { border-color: var(--ink); background: rgba(255,255,255,.06); }
+.numPad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.numPad button { font-family: var(--mono); padding: .5em 0; }
+.numPad button.taken { color: var(--faint); }
+
+/* 배정·시간표 */
+.assign { display: grid; gap: 8px; }
+.assign .aRow { display: grid; grid-template-columns: 6.5em 1fr; gap: 8px; align-items: center; font-size: 14px; }
+.assign .opts { display: flex; gap: 6px; flex-wrap: wrap; }
+.assign .opts button { font-size: 13px; padding: .45em .8em; }
+.assign .opts button.on { border-color: var(--ink); background: rgba(255,255,255,.07); }
+
+/* 환경 조작 */
+.mirror { height: 110px; border: 1px solid var(--dim); display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 22px; color: transparent; background: linear-gradient(135deg, #111, #1a1a1a); transition: all 1.2s; }
+.mirror.fog { background: linear-gradient(135deg, #3a3d40, #55595c); color: rgba(0,0,0,.65); filter: blur(.3px); }
+
+/* 물통 */
+.jugs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: end; }
+.jug { border: 1px solid var(--dim); border-top: 0; position: relative; display: flex; align-items: flex-end; }
+.jug .water { width: 100%; background: linear-gradient(#20353b, #0f1d21); transition: height .4s ease; }
+.jug .lab { position: absolute; top: -20px; left: 0; right: 0; text-align: center; font-family: var(--mono); font-size: 12px; color: var(--dim); }
+.jugBox { text-align: center; }
+.jugBox .amt { font-family: var(--mono); font-size: 18px; margin-top: 6px; }
+.jugBox.sel .jug { border-color: var(--ink); }
+.jugBox button { margin-top: 6px; width: 100%; font-size: 12px; padding: .4em; }
+.scale { font-family: var(--mono); font-size: 12px; color: var(--dim); text-align: center; }
+
+/* 순서 */
+.order { display: grid; gap: 6px; }
+.order button { text-align: left; font-family: var(--serif); font-size: 15px; display: flex; gap: 10px; }
+.order button .k { font-family: var(--mono); color: var(--faint); }
+.order button.pick { border-color: var(--ink); background: rgba(255,255,255,.06); }
+.order.files button { font-family: var(--mono); font-size: 13px; }
+
+/* 선 잇기 */
+.wires { display: grid; grid-template-columns: 1fr 60px 1fr; gap: 0; position: relative; }
+.wires .col { display: grid; gap: 10px; }
+.wires svg { width: 100%; height: 100%; }
+.wires button { font-size: 13px; }
+.wires button.pick { border-color: var(--ink); background: rgba(255,255,255,.06); }
+
+/* 녹취록·자판 */
+.transcript { font-family: var(--mono); font-size: 14px; line-height: 2; color: var(--cast); border: 1px solid var(--line); padding: 10px 12px; margin: 0; }
+.kbd { display: grid; gap: 4px; font-family: var(--mono); font-size: 11px; }
+.kbd div { display: flex; gap: 4px; justify-content: center; }
+.kbd span { border: 1px solid var(--faint); padding: 3px 0; width: 9%; text-align: center; line-height: 1.3; }
+.kbd span i { display: block; font-style: normal; color: var(--dim); }
+
+/* 진술 반박 */
+.stmts { display: grid; gap: 8px; }
+.stmts button { text-align: left; font-family: var(--serif); font-size: 15px; }
+.stmts button .who { display: block; font-family: var(--sans); font-size: 11px; color: var(--dim); }
+.stmts button.pick { border-color: var(--ink); background: rgba(255,255,255,.06); }
+.roundTag { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+
+/* ---------- 카드 ---------- */
+#card { position: fixed; inset: 0; z-index: 30; background: #000; display: flex; align-items: center; justify-content: center; flex-direction: column; text-align: center; padding: 30px; cursor: pointer; animation: fadeIn .8s ease; }
+#card .cn { font-family: var(--mono); color: var(--dim); letter-spacing: .3em; font-size: 13px; }
+#card .ct { font-family: var(--serif); font-size: clamp(26px, 7vw, 38px); letter-spacing: .12em; margin: 12px 0 0; }
+#card .cd { font-family: var(--serif); color: var(--dim); margin-top: 18px; line-height: 1.8; max-width: 420px; }
+#card .cs { font-size: 11px; color: var(--faint); margin-top: 40px; letter-spacing: .2em; }
+#card .btns { display: grid; gap: 8px; margin-top: 32px; min-width: 220px; }
+#card.end .ct { color: var(--ink); }
+#card.end.bad .ct { color: var(--red); }
+
+/* 도감 */
+.book { display: grid; gap: 8px; }
+.book .e { border: 1px solid var(--faint); padding: 10px 12px; }
+.book .e b { font-family: var(--serif); }
+.book .e p { margin: 4px 0 0; font-size: 13px; color: var(--dim); }
+.book .e.locked { color: var(--faint); border-style: dashed; }
+.chapters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.chapters button { font-size: 12px; padding: .6em .2em; }
+.secTitle { font-size: 12px; color: var(--dim); letter-spacing: .15em; margin: 18px 0 8px; }
+
+/* 확인창 */
+#confirmWrap { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.8); display: flex; align-items: center; justify-content: center; padding: 20px; }
+#confirmBox { background: #0b0b0a; border: 1px solid var(--faint); padding: 22px; max-width: 360px; width: 100%; }
+#confirmBox h2 { margin: 0 0 10px; font-family: var(--serif); font-size: 18px; }
+#confirmBox p { color: var(--dim); font-size: 14px; line-height: 1.7; margin: 0 0 18px; }
+#confirmBtns { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* 알림 */
+#toasts { position: fixed; top: 86px; left: 0; right: 0; z-index: 25; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
+.toast { background: #0b0b0a; border: 1px solid var(--faint); padding: 7px 14px; font-size: 13px; animation: toast 2.8s ease forwards; }
+.toast b { font-family: var(--serif); }
+.toast.red { border-color: var(--red-dim); color: #ff8a8a; }
+
+/* ---------- 연출 ---------- */
+#flash { position: fixed; inset: 0; z-index: 50; pointer-events: none; background: var(--red); opacity: 0; mix-blend-mode: screen; }
+#flash.go { animation: flash 1.4s ease-out; }
+#grain { position: fixed; inset: -50%; z-index: 45; pointer-events: none; opacity: .045; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); animation: grain .5s steps(4) infinite; }
+body.static #grain { opacity: .22; }
+body.static #feed { animation: castJitter .09s steps(2) 8; }
+body.shake #app { animation: shake .5s; }
+body.dark #feed { animation: darkIn 2.6s ease; }
+body.calm #grain { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  #grain { animation: none; }
+  body.static #feed, body.shake #app, .ln.cast.typing { animation: none; }
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes flash { 0% { opacity: .75; } 12% { opacity: .15; } 20% { opacity: .55; } 100% { opacity: 0; } }
+@keyframes bandDie { 0% { background: var(--red); color: #000; } 30% { background: transparent; color: var(--ink); } 45% { background: var(--red); color: #000; } 100% { } }
+@keyframes castJitter { 0% { transform: translateX(0); } 50% { transform: translateX(1px); } 100% { transform: translateX(-1px); } }
+@keyframes shake { 0%,100% { transform: none; } 20% { transform: translate(-3px, 1px); } 40% { transform: translate(3px, -2px); } 60% { transform: translate(-2px, 2px); } 80% { transform: translate(2px, 0); } }
+@keyframes darkIn { from { opacity: 0; filter: blur(2px); } to { opacity: 1; filter: none; } }
+@keyframes grain { 0% { transform: translate(0,0); } 25% { transform: translate(-5%,3%); } 50% { transform: translate(4%,-4%); } 75% { transform: translate(-2%,5%); } }
+@keyframes toast { 0% { opacity: 0; transform: translateY(-6px); } 10%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+@media (max-width: 420px) {
+  .ln { font-size: 15.5px; }
+  #board { gap: 3px; }
+  .band { font-size: 10px; }
+}
+
+/* 스크롤바 숨김 (스크롤은 그대로 됨) */
+#feed, #actions, #sheetBody, .transcript { scrollbar-width: none; -ms-overflow-style: none; }
+#feed::-webkit-scrollbar, #actions::-webkit-scrollbar, #sheetBody::-webkit-scrollbar, .transcript::-webkit-scrollbar { display: none; }
+.ghost { visibility: hidden; }
+#tapHint { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font-size: 11px; color: var(--faint); letter-spacing: .2em; pointer-events: auto; cursor: pointer; animation: fadeIn .4s ease; }
+
+/* 단서 내밀기 플로팅 창 */
+.popWrap { position: fixed; inset: 0; z-index: 45; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 20px; animation: popIn .18s ease-out; }
+.popBox { background: #0b0b0a; border: 1px solid var(--faint); padding: 20px; max-width: 380px; width: 100%; max-height: 80vh; overflow-y: auto; scrollbar-width: none; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+.popBox::-webkit-scrollbar { display: none; }
+.popClue { margin: 0 0 4px; font-family: var(--serif); font-size: 17px; color: var(--ink); }
+.popBox .people { grid-template-columns: repeat(2, 1fr); }
+.popBox .people .job { display: block; font-size: 11px; color: var(--dim); margin-top: 2px; }
+.popBtns { display: flex; justify-content: flex-end; margin-top: 14px; }
+@keyframes popIn { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .popWrap { animation: none; } }
+.popBox .people.grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.popBox .people button.out { color: var(--red); border-color: var(--red-dim); background: rgba(210,43,43,.07); text-decoration: line-through; cursor: default; }
+.popBox .people button.out .num, .popBox .people button.out .job { color: var(--red); opacity: .75; }
+.popBox .people button.out:disabled { opacity: 1; }
+/* 생존자 판: 번호 아래 이름 */
+.band { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.band .bname { font-family: var(--sans); font-size: 10px; letter-spacing: -.04em; white-space: nowrap; overflow: hidden; max-width: 100%; color: var(--dim); }
+.band.me .bname { color: var(--ink); }
+.band.out .bname { color: var(--red); }
+@media (max-width: 420px) { .band .bname { font-size: 9px; } }
+@media (max-width: 340px) { .band .bname { font-size: 8px; letter-spacing: -.08em; } }
+s.struck { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--red); color: var(--dim); margin-right: .3em; }
+/* 정체 판명 알림 */
+.jobPop { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); z-index: 35; min-width: 240px; max-width: calc(100% - 32px); background: #0b0b0a; border: 1px solid var(--red-dim); box-shadow: 0 8px 30px rgba(0,0,0,.7), 0 0 0 1px rgba(210,43,43,.15); padding: 12px 18px; text-align: center; animation: jobIn .35s ease-out; transition: opacity .6s, transform .6s; pointer-events: none; }
+.jobPop.gone { opacity: 0; transform: translate(-50%, -8px); }
+.jobPop p { margin: 0; }
+.jobPop .jpTag { font-size: 11px; letter-spacing: .2em; color: var(--red); margin-bottom: 4px; }
+.jobPop .jpWho { font-family: var(--mono); font-size: 13px; color: var(--dim); }
+.jobPop .jpJob { font-family: var(--serif); font-size: 17px; margin-top: 4px; }
+.jobPop .jpJob s { color: var(--dim); text-decoration-color: var(--red); text-decoration-thickness: 2px; }
+.jobPop .jpArrow { color: var(--dim); margin: 0 .5em; }
+.jobPop .jpJob b { color: var(--ink); font-weight: 600; }
+@keyframes jobIn { from { opacity: 0; transform: translate(-50%, -12px) scale(.97); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .jobPop { animation: none; transition: none; } }
+.jobPop { min-width: 260px; }
+.jobPop .jpJob { display: flex; flex-direction: column; align-items: center; gap: 2px; word-break: keep-all; }
+.jobPop .jpJob s { font-size: 14px; }
+.jobPop .jpArrow { margin: 0; font-size: 12px; line-height: 1; }
+.popDesc { color: var(--dim); font-size: 14px; line-height: 1.6; margin: 4px 0 10px; }
+.inspBox { margin-bottom: 6px; }
+.inspBtn { width: 100%; font-size: 14px; }
+p.inspected { color: var(--ink); font-size: 14px; line-height: 1.6; border-left: 2px solid var(--red-dim); padding-left: 10px; margin: 6px 0 0; }
+.jobPop.intro { border-color: var(--faint); }
+.jobPop.intro .jpTag { color: var(--dim); }
+
+/* ---------- 사진 (12/14 추가) ---------- */
+#titleBg, #scene { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: #000 center / cover no-repeat; }
+#titleBg { background-position: 72% center; opacity: .85; }
+#titleBg::after, #scene::after { content: ""; position: absolute; inset: 0; }
+#titleBg::after { background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,.6), rgba(0,0,0,0) 60%), linear-gradient(rgba(0,0,0,0) 50%, rgba(0,0,0,.6)); }
+#scene { opacity: 0; transition: opacity 1.2s ease; }
+#scene::after { background: linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,.55)); }
+#scene.on { opacity: .2; }
+#scene.reveal { animation: sceneReveal 3.4s ease forwards; }
+@keyframes sceneReveal { 0% { opacity: 0; } 22% { opacity: .9; } 58% { opacity: .9; } 100% { opacity: .2; } }
+#feed { transition: opacity .6s ease; }
+#feed.veiled { opacity: .08; }
+#card.end { background-size: cover; background-position: center; background-repeat: no-repeat; }
+.popImg { display: block; width: 100%; max-width: 300px; aspect-ratio: 1; object-fit: cover; margin: 0 auto 14px; border: 1px solid var(--line); }
+.book .eImg { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; opacity: .75; margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { #scene.reveal { animation: none; opacity: .2; } }
+
+/* ---------- 넓은 화면: 위 상태판·아래 메뉴줄·바닥 창은 양옆 끝까지, 글은 가운데 760px (12/14) ---------- */
+:root { --gut: max(0px, calc((100vw - 760px) / 2)); }
+#game { max-width: none; }
+#top { padding-left: calc(14px + var(--gut)); padding-right: calc(14px + var(--gut)); }
+#feed { padding-left: calc(20px + var(--gut)); padding-right: calc(20px + var(--gut)); }
+#actions { padding-left: calc(16px + var(--gut)); padding-right: calc(16px + var(--gut)); }
+#menubar { padding-left: var(--gut); padding-right: var(--gut); }
+#sheet { max-width: none; }
+#sheetHead { padding-left: calc(16px + var(--gut)); padding-right: calc(16px + var(--gut)); }
+#sheetBody { padding-left: calc(16px + var(--gut)); padding-right: calc(16px + var(--gut)); }
+
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 타이틀 -->
+  <section id="title" class="screen">
+    <div id="titleBg" aria-hidden="true"></div>
+    <div id="titleInner">
+      <p class="titleBands" aria-hidden="true"><span>01</span><span>02</span><span>03</span><span>04</span><span>05</span><span>06</span><span class="me">07</span><span>08</span><span>09</span><span>10</span></p>
+      <h1 id="logo">열 개의 침대</h1>
+      <p id="tagline">이 방을 나갈 수 있는 사람은 진실을 가진 사람뿐입니다.</p>
+      <div id="titleMenu">
+        <button type="button" id="btnContinue" class="hidden">이어하기</button>
+        <button type="button" id="btnNew">새로 시작</button>
+        <button type="button" id="btnBook">엔딩 도감</button>
+      </div>
+      <p id="endingCount"></p>
+    </div>
+  </section>
+
+  <!-- 게임 -->
+  <section id="game" class="screen hidden">
+    <div id="scene" aria-hidden="true"></div>
+    <header id="top">
+      <div id="board" aria-label="생존자 판"></div>
+      <div id="loc"><span id="chLabel"></span><span id="place"></span></div>
+      <button type="button" id="btnRetire" aria-label="리타이어">리타이어</button>
+      <button type="button" id="btnSettings" aria-label="설정">≡</button>
+    </header>
+    <main id="feed" aria-live="polite"></main>
+    <p id="tapHint" class="hidden" aria-hidden="true">눌러서 계속 ▾</p>
+    <div id="actions"></div>
+    <nav id="menubar">
+      <button type="button" data-m="hint">힌트</button>
+      <button type="button" data-m="look">조사하기</button>
+      <button type="button" data-m="move">이동</button>
+      <button type="button" data-m="bag">가방</button>
+    </nav>
+  </section>
+
+  <!-- 바닥에서 올라오는 창 (퍼즐·가방·목록) -->
+  <div id="sheetWrap" class="hidden">
+    <section id="sheet" role="dialog" aria-modal="true">
+      <header id="sheetHead"><h2 id="sheetTitle"></h2><button type="button" id="sheetClose" aria-label="닫기">닫기</button></header>
+      <div id="sheetBody"></div>
+    </section>
+  </div>
+
+  <!-- 장 제목·엔딩 카드 -->
+  <div id="card" class="hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- 확인창 -->
+  <div id="confirmWrap" class="hidden">
+    <div id="confirmBox" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmDesc"></p>
+      <div id="confirmBtns">
+        <button type="button" id="confirmCancel">취소</button>
+        <button type="button" id="confirmOk" class="danger"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts" aria-live="polite"></div>
+  <div id="flash" aria-hidden="true"></div>
+  <div id="grain" aria-hidden="true"></div>
+</div>
+<script>
+// 《열 개의 침대》 엔진 코어: 장면 데이터 문법 + 진행기(Runner) + 퍼즐 판정.
+// 화면(ui.js)과 분리되어 있어 tools/simulate.js 로 무작위 플레이 검사에도 그대로 쓴다.
+"use strict";
+
+const SCENES = {};
+const ORDER = [];
+const CHAPTERS = {}; // 장 번호 → { n, title, scene }
+const CLUES = {};    // 단서·물건 정의
+const ENDINGS = {};  // 엔딩 정의 (도감용)
+const ME = 7;
+const CLAIMED_JOB = { 1: "가게 운영", 2: "간호사", 3: "택시 기사", 4: "대학생", 5: "회사원", 6: "주부", 7: "회사원", 8: "배달 기사", 9: "디자이너", 10: "전직 구청 공무원" };        // 주인공 밴드 번호
+
+const PEOPLE = {
+  1: { name: "강도윤", short: "도윤" },
+  2: { name: "문혜리", short: "혜리" },
+  3: { name: "오태석", short: "태석" },
+  4: { name: "진소라", short: "소라" },
+  5: { name: "백승호", short: "승호" },
+  6: { name: "류미정", short: "미정" },
+  7: { name: "한서진", short: "나" },
+  8: { name: "남궁현", short: "현" },
+  9: { name: "차은비", short: "은비" },
+  10: { name: "윤재경", short: "재경" },
+};
+const VOICE = "진행자"; // 방송 화자 이름 (정체가 드러나기 전)
+
+function scene(id, lines, opt) {
+  if (SCENES[id]) throw new Error("중복 장면: " + id);
+  SCENES[id] = Object.assign({ id, lines }, opt || {});
+  ORDER.push(id);
+}
+function chapterDef(n, title, sceneId) { CHAPTERS[n] = { n, title, scene: sceneId }; }
+function clueDef(id, name, desc, extra) { CLUES[id] = Object.assign({ id, name, desc, kind: "clue" }, extra || {}); }
+function endingDef(id, title, desc, extra) { ENDINGS[id] = Object.assign({ id, title, desc }, extra || {}); }
+
+// ---- 줄(line) 만들기 ----
+const n = (text) => ({ t: "n", text });                       // 서술
+const say = (who, text) => ({ t: "say", who, text });          // 대사 (who: 밴드 번호 또는 이름)
+const cast = (text) => ({ t: "cast", text });                  // 천장 방송 (노이즈 연출)
+const sys = (text) => ({ t: "sys", text });                    // 화면 안내
+const think = (text) => ({ t: "think", text });                // 주인공 속마음
+const when = (cond, ...lines) => ({ t: "when", cond, lines });
+const go = (target) => ({ t: "go", target });
+const chapter = (num) => ({ t: "chapter", n: num });           // 장 시작 + 자동 저장
+const place = (name) => ({ t: "place", name });                // 상단 장소 표시
+const clue = (id) => ({ t: "clue", id });                      // 단서 얻기
+const lose = (id) => ({ t: "lose", id });                      // 단서 회수됨 처리
+const flag = (name, v) => ({ t: "flag", name, v: v === undefined ? true : v });
+const trust = (who, d) => ({ t: "trust", who, d });            // 보이지 않는 신뢰도
+const room = (id) => ({ t: "room", id });                      // 새 공간 열기
+const elim = (band, how) => ({ t: "elim", band, how });        // 탈락 (생존자 판 붉게)
+const fx = (name) => ({ t: "fx", name });                      // 연출: flash, shake, dark, static
+const pause = (ms) => ({ t: "pause", ms });
+const end = (id) => ({ t: "end", id });
+const choice = (opts) => ({ t: "choice", opts });              // [{label, to?, lines?, cond?, eff?}]
+const vote = (cfg) => ({ t: "vote", cfg });                    // 고해 지목: {prompt, to(who, s) → 장면}
+const hub = (cfg) => ({ t: "hub", cfg });                      // 탐색: 조사하기·이동·단서 제시
+const puzzle = (cfg) => ({ t: "puzzle", cfg });
+const call = (fn) => ({ t: "call", fn });
+const job = (band, text) => ({ t: "job", band, text });          // 이름 옆에 보일 직업 (자기소개 뒤, 정체가 드러나면 바뀜)
+// 이름 옆 직업: 자기소개에서 밝힌 직업, 정체가 드러나면 드러난 직업 (job 줄로 바뀜)
+function jobOf(band, s) {
+  if (!s) return "";
+  if (s.jobs && s.jobs[band]) return s.jobs[band];
+  return (s.ch >= 3 || (s.flags && s.flags.introduced)) ? (CLAIMED_JOB[band] || "") : "";
+}
+// 화면에 보일 인물 이름표: "04 진소라 · 대학생"
+function whoLabel(band, s) {
+  const p = PEOPLE[band]; if (!p) return String(band);
+  const j = jobOf(band, s);
+  return `${String(band).padStart(2, "0")} ${p.name}` + (j ? ` · ${j}` : "");
+}                      // 상태 직접 조작 (드물게)
+
+const ROOMS = {
+  white: "흰 방",
+  shower: "샤워실",
+  store: "창고",
+  machine: "기계실",
+  control: "관제실",
+};
+
+function newState() {
+  const alive = {};
+  for (const k of Object.keys(PEOPLE)) alive[k] = true;
+  return {
+    ch: 0, place: "", flags: {}, clues: {}, order: [], trust: { 2: 0, 4: 0, 6: 0, 8: 0, 10: 0 },
+    alive, elimOrder: [], rooms: ["white"], room: "white", spots: {}, hints: {}, hintTotal: 0,
+    retiredAt: 0, jobs: {},
+  };
+}
+
+// ---- 상태 도우미 (장면 조건에서 씀) ----
+const has = (s, id) => !!s.clues[id];
+const used = (s, id) => !!(s.clues[id] && s.clues[id].used);
+const on = (s, f) => !!s.flags[f];
+const alive = (s, band) => !!s.alive[band];
+const aliveList = (s) => Object.keys(s.alive).map(Number).filter((b) => s.alive[b]);
+const storiesFound = (s) => Object.keys(s.flags).filter((k) => k.startsWith("story:")).length;
+const secretsFound = (s) => Object.values(CLUES).filter((c) => c.secret && has(s, c.id)).length;
+const secretsTotal = () => Object.values(CLUES).filter((c) => c.secret).length;
+const tracesFound = (s) => Object.values(CLUES).filter((c) => c.trace && has(s, c.id)).length;
+const tracesTotal = () => Object.values(CLUES).filter((c) => c.trace).length;
+
+// 13장 엔딩 선택지 조건 (설계서 '엔딩 분기')
+const ENDING_RULES = {
+  together: (s) => alive(s, 4) && alive(s, 8) && (s.trust[4] || 0) >= 3,
+  master: (s) => secretsTotal() > 0 && secretsFound(s) === secretsTotal(),
+  corp: (s) => tracesTotal() > 0 && tracesFound(s) === tracesTotal(),
+};
+
+// ---- 입력 판정 (넉넉하게) ----
+const HANGUL_PARTICLES = /(은|는|이|가|을|를|의|에게|한테|이에요|예요|이다|다|요|입니다)$/;
+function norm(raw, kind) {
+  let t = String(raw == null ? "" : raw).normalize("NFC").trim().toLowerCase();
+  if (kind === "digits") return t.replace(/[^0-9]/g, "");
+  t = t.replace(/[\s.,!?~"'“”‘’()\[\]<>《》「」:;·\-_/]/g, "");
+  if (kind === "loose") t = t.replace(HANGUL_PARTICLES, "");
+  return t;
+}
+// 영문 자판으로 친 글자를 두벌식 한글로 바꾼다 (P10 한영 메모, 입력 판정에도 사용)
+const QWERTY_TO_JAMO = { q: "ㅂ", w: "ㅈ", e: "ㄷ", r: "ㄱ", t: "ㅅ", y: "ㅛ", u: "ㅕ", i: "ㅑ", o: "ㅐ", p: "ㅔ", a: "ㅁ", s: "ㄴ", d: "ㅇ", f: "ㄹ", g: "ㅎ", h: "ㅗ", j: "ㅓ", k: "ㅏ", l: "ㅣ", z: "ㅋ", x: "ㅌ", c: "ㅊ", v: "ㅍ", b: "ㅠ", n: "ㅜ", m: "ㅡ", Q: "ㅃ", W: "ㅉ", E: "ㄸ", R: "ㄲ", T: "ㅆ", O: "ㅒ", P: "ㅖ" };
+const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const JUNG = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ";
+const JONG = ["", "ㄱ", "ㄲ", "ㄳ", "ㄴ", "ㄵ", "ㄶ", "ㄷ", "ㄹ", "ㄺ", "ㄻ", "ㄼ", "ㄽ", "ㄾ", "ㄿ", "ㅀ", "ㅁ", "ㅂ", "ㅄ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"];
+const VCOMB = { "ㅗㅏ": "ㅘ", "ㅗㅐ": "ㅙ", "ㅗㅣ": "ㅚ", "ㅜㅓ": "ㅝ", "ㅜㅔ": "ㅞ", "ㅜㅣ": "ㅟ", "ㅡㅣ": "ㅢ" };
+const CCOMB = { "ㄱㅅ": "ㄳ", "ㄴㅈ": "ㄵ", "ㄴㅎ": "ㄶ", "ㄹㄱ": "ㄺ", "ㄹㅁ": "ㄻ", "ㄹㅂ": "ㄼ", "ㄹㅅ": "ㄽ", "ㄹㅌ": "ㄾ", "ㄹㅍ": "ㄿ", "ㄹㅎ": "ㅀ", "ㅂㅅ": "ㅄ" };
+const isV = (j) => JUNG.includes(j);
+function qwertyToHangul(str) {
+  const jamo = [...String(str)].map((ch) => QWERTY_TO_JAMO[ch] || QWERTY_TO_JAMO[ch.toLowerCase()] || ch);
+  let out = "";
+  let i = 0;
+  while (i < jamo.length) {
+    const c = jamo[i];
+    if (!CHO.includes(c) || !isV(jamo[i + 1])) { out += c; i++; continue; }
+    let v = jamo[i + 1]; i += 2;
+    if (isV(jamo[i]) && VCOMB[v + jamo[i]]) { v = VCOMB[v + jamo[i]]; i++; }
+    let jong = "";
+    const a = jamo[i], b = jamo[i + 1];
+    if (a && CHO.includes(a) && JONG.includes(a) && !isV(b)) {
+      if (b && CCOMB[a + b] && !isV(jamo[i + 2])) { jong = CCOMB[a + b]; i += 2; } else { jong = a; i++; }
+    }
+    out += String.fromCharCode(0xac00 + (CHO.indexOf(c) * 21 + JUNG.indexOf(v)) * 28 + JONG.indexOf(jong));
+  }
+  return out;
+}
+
+// ---- 퍼즐 판정 ----
+// 각 방식의 정답 형식:
+//  input: 글자 / quiz: 글자 배열 / assign·wires·env: {칸: 값} / grid: {줄: 칸} /
+//  order: id 배열 / jugs: 물통 양 배열 / testimony: [{stmt, clue}] (라운드별)
+function sameMap(a, b) {
+  if (!a || !b) return false;
+  const ka = Object.keys(b);
+  return ka.every((k) => String(a[k]) === String(b[k]));
+}
+function checkText(raw, answers, kind) {
+  const got = norm(raw, kind);
+  if (!got) return false;
+  return answers.some((a) => norm(a, kind) === got || (kind === "loose" && norm(a, "plain") === norm(raw, "plain")));
+}
+const PUZZLE = {
+  input: (ans, c) => checkText(ans, c.answers, c.kind || "loose") || (c.qwerty && checkText(qwertyToHangul(ans), c.answers, c.kind || "loose")),
+  quiz: (ans, c) => Array.isArray(ans) && c.questions.every((q, i) => checkText(ans[i], q.answers, q.kind || "loose")),
+  assign: (ans, c) => sameMap(ans, c.answer),
+  grid: (ans, c) => sameMap(ans, c.answer),
+  wires: (ans, c) => sameMap(ans, c.answer),
+  env: (ans, c) => sameMap(ans, c.answer),
+  order: (ans, c) => Array.isArray(ans) && ans.join("|") === c.answer.join("|"),
+  jugs: (ans, c) => Array.isArray(ans) && c.target.every((v, i) => v === null || ans[i] === v),
+  testimony: (ans, c) => Array.isArray(ans) && c.rounds.every((r, i) => ans[i] && checkRound(r, ans[i])),
+};
+function checkRound(r, a) {
+  const clueOk = [].concat(r.clue).includes(a.clue);
+  const stmtOk = r.stmt === undefined || r.stmt === a.stmt;
+  return clueOk && stmtOk;
+}
+// 시뮬레이터·힌트 3단계에서 쓰는 '정답 예시'
+function solutionOf(c) {
+  switch (c.type) {
+    case "input": return c.answers[0];
+    case "quiz": return c.questions.map((q) => q.answers[0]);
+    case "order": return c.answer.slice();
+    case "jugs": return c.target.map((v) => (v === null ? 0 : v));
+    case "testimony": return c.rounds.map((r) => ({ stmt: r.stmt, clue: [].concat(r.clue)[0] }));
+    default: return Object.assign({}, c.answer);
+  }
+}
+
+// ---- 줄 묶음 번호표 (이어하기 위치 저장용) ----
+let _reg = null;
+function lineRegistry() {
+  if (_reg) return _reg;
+  const idOf = new Map(), byId = new Map();
+  const add = (arr, id) => {
+    if (!Array.isArray(arr) || idOf.has(arr)) return;
+    idOf.set(arr, id); byId.set(id, arr);
+    arr.forEach((L, k) => {
+      if (!L || typeof L !== "object") return;
+      const p = id + "." + k;
+      if (L.t === "when") add(L.lines, p + "w");
+      if (L.t === "choice") L.opts.forEach((o, j) => add(o.lines, p + "c" + j));
+      if (L.t === "hub") {
+        (L.cfg.spots || []).forEach((sp) => add(sp.lines, p + "s:" + sp.id));
+        (L.cfg.exits || []).forEach((x) => add(x.lines, p + "x:" + (x.id || x.label)));
+        for (const [key, v] of Object.entries(L.cfg.present || {})) add(v, p + "p:" + key);
+      }
+      if (L.t === "puzzle") { add(L.cfg.ok, p + "ok"); add(L.cfg.fail, p + "fail"); }
+    });
+  };
+  for (const id of ORDER) add(SCENES[id].lines, id);
+  _reg = { idOf, byId };
+  return _reg;
+}
+
+// ---- 진행기 ----
+// next()가 화면에 보일 사건(event)을 하나씩 돌려준다. 기다리는 사건에는 응답 함수로 답한다.
+//  text · chapter · clue · elim · fx · place · pause · end : 보여 주고 넘어감
+//  choice → choose(i) / vote → pick(band) / hub → spot(i)·move(room)·exit(i)·present(clue, band)
+//  puzzle → solve(answer) (틀리면 false) · hint()
+class Runner {
+  constructor(save) {
+    this.frames = [];
+    this.queue = [];
+    this.pending = null;
+    this.sceneId = null;
+    this.onSave = null;    // (snap, chapterStart) => void
+    this.onEnd = null;
+    this.ended = null;
+    if (save) {
+      this.s = JSON.parse(JSON.stringify(save.state));
+      this._restore(save);
+    } else {
+      this.s = newState();
+      this.jump(ORDER[0]);
+    }
+  }
+
+  // 저장: 지금 읽고 있는 대사의 위치까지 (흐름 묶음마다 '어느 줄 묶음의 몇 번째 줄')
+  snapshot(back) {
+    const reg = lineRegistry();
+    const frames = [];
+    for (let k = 0; k < this.frames.length; k++) {
+      const f = this.frames[k];
+      const id = reg.idOf.get(f.lines);
+      if (id === undefined) return null; // 함수가 만든 줄 묶음 안: 이 순간은 저장하지 않는다
+      const last = k === this.frames.length - 1;
+      frames.push({ a: id, i: last && back ? Math.max(0, f.i - 1) : f.i });
+    }
+    return { v: 2, scene: this.sceneId, frames, state: JSON.parse(JSON.stringify(this.s)), at: Date.now() };
+  }
+  _save(chapterStart, back) {
+    if (!this.onSave) return;
+    const snap = this.snapshot(back);
+    if (snap) this.onSave(snap, chapterStart);
+  }
+  _restore(save) {
+    const reg = lineRegistry();
+    if (save.v === 2 && save.frames && save.frames.every((f) => reg.byId.has(f.a) && f.i <= reg.byId.get(f.a).length)) {
+      this.sceneId = save.scene;
+      this.frames = save.frames.map((f, k) => ({ lines: reg.byId.get(f.a), i: f.i, top: k === 0 }));
+      this.pending = null;
+      return;
+    }
+    // 예전 형식이거나 이야기가 바뀌어 위치가 맞지 않으면 그 장면 처음부터
+    this._enter(SCENES[save.scene] ? save.scene : ORDER[0], save.v === 2 ? 0 : (save.i || 0));
+  }
+
+  _enter(id, i) {
+    const sc = SCENES[id];
+    if (!sc) throw new Error("없는 장면: " + id);
+    this.sceneId = id;
+    this.frames = [{ lines: sc.lines, i: i || 0, top: true }];
+    this.pending = null;
+  }
+  jump(id) {
+    if (typeof id === "function") id = id(this.s);
+    this._enter(id, 0);
+    this._save(false);
+  }
+  push(lines, ret) { this.frames.push({ lines, i: 0, ret }); }
+
+  next() {
+    for (let guard = 0; guard < 10000; guard++) {
+      if (this.queue.length) return this.queue.shift();
+      if (this.pending) return this.pending;
+      const f = this.frames[this.frames.length - 1];
+      if (!f) throw new Error("갈 곳 없이 장면이 끝남: " + this.sceneId);
+      if (f.i >= f.lines.length) {
+        if (f.top) throw new Error("장면 끝에 go/end 가 없음: " + this.sceneId);
+        this.frames.pop();
+        continue;
+      }
+      const L = f.lines[f.i++];
+      const ev = this._exec(L, f);
+      if (ev) {
+        if (ev.wait) this.pending = ev;
+        return ev;
+      }
+    }
+    throw new Error("무한 반복 의심: " + this.sceneId);
+  }
+
+  _exec(L, f) {
+    const s = this.s;
+    switch (L.t) {
+      case "n": case "say": case "cast": case "sys": case "think":
+        this._save(false, true); // 이어하기는 이 대사부터
+        return { type: "text", line: typeof L.text === "function" ? Object.assign({}, L, { text: L.text(s) }) : L };
+      case "when":
+        if (L.cond(s)) this.push(L.lines);
+        return null;
+      case "go":
+        this.jump(L.target);
+        return null;
+      case "call":
+        L.fn(s);
+        return null;
+      case "chapter": {
+        s.ch = L.n;
+        const c = CHAPTERS[L.n];
+        this._save(true);
+        return { type: "chapter", n: L.n, title: c ? c.title : "" };
+      }
+      case "place":
+        s.place = L.name;
+        return { type: "place", name: L.name };
+      case "clue": {
+        if (s.clues[L.id]) return null;
+        if (!CLUES[L.id]) throw new Error("정의 안 된 단서: " + L.id);
+        s.clues[L.id] = { used: false };
+        s.order.push(L.id);
+        const c = CLUES[L.id];
+        return { type: "clue", clue: c, hidden: !!(c.secret || c.trace) };
+      }
+      case "lose":
+        if (s.clues[L.id]) s.clues[L.id].used = true;
+        return null;
+      case "job": {
+        s.jobs = s.jobs || {};
+        const before = jobOf(L.band, s);
+        s.jobs[L.band] = L.text;
+        // 자기소개 때 처음 적힐 때도, 정체가 드러나 바뀔 때도 알림
+        if (before === L.text) return null;
+        return { type: "job", band: L.band, before, after: L.text };
+      }
+      case "flag":
+        s.flags[L.name] = L.v;
+        return null;
+      case "trust":
+        s.trust[L.who] = (s.trust[L.who] || 0) + L.d;
+        return null;
+      case "room":
+        if (!s.rooms.includes(L.id)) s.rooms.push(L.id);
+        return { type: "room", id: L.id, name: ROOMS[L.id] };
+      case "elim":
+        if (!s.alive[L.band]) return null;
+        s.alive[L.band] = false;
+        s.elimOrder.push({ band: L.band, how: L.how, ch: s.ch });
+        return { type: "elim", band: L.band, how: L.how };
+      case "fx":
+        return { type: "fx", name: L.name };
+      case "pause":
+        return { type: "pause", ms: L.ms };
+      case "end":
+        this.ended = L.id;
+        if (this.onEnd) this.onEnd(L.id, s);
+        return { type: "end", id: L.id, ending: ENDINGS[L.id], wait: true };
+      case "choice": {
+        const options = L.opts.filter((o) => !o.cond || o.cond(s)).map((o) => ({ label: typeof o.label === "function" ? o.label(s) : o.label, raw: o }));
+        if (!options.length) throw new Error("고를 선택지가 없음: " + this.sceneId);
+        return { type: "choice", wait: true, options };
+      }
+      case "vote": {
+        const people = aliveList(s).filter((b) => b !== ME && !(L.cfg.exclude || []).includes(b));
+        return { type: "vote", wait: true, prompt: L.cfg.prompt, people, cfg: L.cfg };
+      }
+      case "hub":
+        if (!f.top) throw new Error("hub 는 장면 맨 바깥에만 둘 수 있음: " + this.sceneId);
+        f.i--; // 조사가 끝나 돌아오면 다시 이 탐색 화면을 보여 준다
+        if (s.hubId !== L.cfg.id) { // 새 탐색은 첫 조사 지점이 있는 방에서 시작
+          s.hubId = L.cfg.id;
+          if (L.cfg.rooms) for (const r of L.cfg.rooms) if (!s.rooms.includes(r)) s.rooms.push(r);
+          const first = (L.cfg.spots || []).find((sp) => (!sp.cond || sp.cond(s)) && s.rooms.includes(sp.room || "white"));
+          s.room = first ? (first.room || "white") : "white";
+          s.place = ROOMS[s.room];
+          return { type: "place", name: s.place };
+        }
+        return this._hubEvent(L.cfg);
+      case "puzzle": {
+        const c = L.cfg;
+        if (s.flags["solved:" + c.id]) { this.push(c.ok || []); return null; }
+        return { type: "puzzle", wait: true, cfg: c, hintStage: s.hints[c.id] || 0 };
+      }
+      default:
+        throw new Error("알 수 없는 줄: " + L.t);
+    }
+  }
+
+  // ---- 탐색(hub) ----
+  _hubEvent(cfg) {
+    const s = this.s;
+    const key = (sp) => cfg.id + ":" + sp.id;
+    if (cfg.rooms) for (const r of cfg.rooms) if (!s.rooms.includes(r)) s.rooms.push(r);
+    if (!s.rooms.includes(s.room)) s.room = s.rooms[0];
+    const ok = (x) => !x.cond || x.cond(s);
+    const spots = (cfg.spots || []).filter((sp) => (sp.room || "white") === s.room && ok(sp) && !(sp.once && s.spots[key(sp)]))
+      .map((sp) => ({ id: sp.id, label: sp.label, seen: !!s.spots[key(sp)] }));
+    const exits = (cfg.exits || []).filter(ok).map((x) => ({ label: x.label, id: x.id || x.label }));
+    const ev = { type: "hub", wait: true, cfg, id: cfg.id, room: s.room, roomName: ROOMS[s.room], rooms: s.rooms.slice(), spots, exits, goal: typeof cfg.goal === "function" ? cfg.goal(s) : cfg.goal };
+    this._save(false);
+    return ev;
+  }
+  _hubCfg() {
+    if (!this.pending || this.pending.type !== "hub") throw new Error("탐색 중이 아님");
+    return this.pending.cfg;
+  }
+  spot(id) {
+    const cfg = this._hubCfg();
+    const sp = cfg.spots.find((x) => x.id === id);
+    if (!sp) throw new Error("없는 조사 지점: " + id);
+    this.s.spots[cfg.id + ":" + sp.id] = true;
+    this.pending = null;
+    this.push(sp.lines || SCENES[sp.to].lines);
+  }
+  move(roomId) {
+    this._hubCfg();
+    if (!this.s.rooms.includes(roomId)) throw new Error("열리지 않은 공간: " + roomId);
+    this.s.room = roomId;
+    this.pending = null;
+    this.queue.push({ type: "place", name: ROOMS[roomId] });
+  }
+  exit(id) {
+    const cfg = this._hubCfg();
+    const x = cfg.exits.find((e) => (e.id || e.label) === id);
+    if (!x) throw new Error("없는 출구: " + id);
+    this.pending = null;
+    this.frames[0].i++; // hub 줄을 지나간다
+    if (x.lines) this.push(x.lines);
+    else if (x.to) this.jump(x.to);
+  }
+  // 단서 노트에서 단서를 골라 인물에게 내밀기. 탐색 중일 때만 가능.
+  present(clueId, band) {
+    const cfg = this._hubCfg();
+    if (!this.s.clues[clueId]) throw new Error("없는 단서: " + clueId);
+    const table = cfg.present || {};
+    const hit = table[clueId + "@" + band] || table[clueId + "@*"] || table["*@" + band];
+    this.pending = null;
+    if (hit) {
+      const lines = typeof hit === "function" ? hit(this.s) : hit;
+      this.push(lines);
+      return true;
+    }
+    const who = PEOPLE[band] ? PEOPLE[band].name : "";
+    this.push([n(who + "에게 「" + CLUES[clueId].name + "」을 보여 주었지만, 별다른 반응이 없다.")]);
+    return false;
+  }
+  // 가방에서 물건을 자세히 살펴보기 (cfg.inspect). 숨은 흔적을 얻을 수 있다. 언제든 가능.
+  inspect(clueId) {
+    const c = CLUES[clueId];
+    if (!c || !c.inspect || !this.s.clues[clueId]) return null;
+    const first = !this.s.flags["insp:" + clueId];
+    this.s.flags["insp:" + clueId] = true;
+    let got = null;
+    if (c.inspect.gives && !this.s.clues[c.inspect.gives]) {
+      this.s.clues[c.inspect.gives] = { used: false };
+      this.s.order.push(c.inspect.gives);
+      got = CLUES[c.inspect.gives];
+    }
+    if (first) this._save(false);
+    return { text: c.inspect.text, got };
+  }
+  presentTargets() { return aliveList(this.s).filter((b) => b !== ME); }
+
+  // ---- 선택 ----
+  choose(i) {
+    const ev = this.pending;
+    if (!ev || ev.type !== "choice") throw new Error("선택 중이 아님");
+    const o = ev.options[i].raw;
+    this.pending = null;
+    if (o.eff) o.eff(this.s);
+    if (o.lines) this.push(o.lines);
+    if (o.to) this.jump(o.to);
+  }
+  pick(band) {
+    const ev = this.pending;
+    if (!ev || ev.type !== "vote") throw new Error("지목 중이 아님");
+    if (!ev.people.includes(band)) throw new Error("지목할 수 없는 사람: " + band);
+    this.pending = null;
+    this.s.flags["vote:" + this.s.ch] = band;
+    this.jump(ev.cfg.to(band, this.s));
+  }
+
+  // ---- 퍼즐 ----
+  solve(answer) {
+    const ev = this.pending;
+    if (!ev || ev.type !== "puzzle") throw new Error("퍼즐 중이 아님");
+    const c = ev.cfg;
+    const check = PUZZLE[c.type];
+    if (!check) throw new Error("모르는 퍼즐 방식: " + c.type);
+    if (!check(answer, c)) {
+      this.s.flags["miss:" + c.id] = (this.s.flags["miss:" + c.id] || 0) + 1;
+      // 기회가 한 번뿐인 퍼즐(cfg.once): 틀리면 퍼즐을 닫고 cfg.fail 로 넘어간다
+      if (c.once) { this.s.flags["failed:" + c.id] = true; this.pending = null; this.push(c.fail || []); return "fail"; }
+      return false;
+    }
+    this.s.flags["solved:" + c.id] = true;
+    this.pending = null;
+    this.push(c.ok || []);
+    return true;
+  }
+  // 퍼즐 도중 포기하고 나가기 (cfg.leave 가 있을 때만): 다시 탐색으로 돌아간다
+  leavePuzzle() {
+    const ev = this.pending;
+    if (!ev || ev.type !== "puzzle" || !ev.cfg.leave) return false;
+    this.pending = null;
+    this.frames.length = 1; // 탐색 화면으로 돌아감
+    return true;
+  }
+  // 힌트 3단계: 방향 → 단서 → 정답. 퍼즐이면 그 퍼즐, 탐색이면 탐색 목표.
+  hint() {
+    const ev = this.pending;
+    const s = this.s;
+    let cfg = null;
+    if (ev && (ev.type === "puzzle" || ev.type === "hub")) cfg = ev.cfg;
+    if (!cfg || !cfg.hints) return null;
+    const hs = typeof cfg.hints === "function" ? cfg.hints(s) : cfg.hints;
+    const k = cfg.id;
+    const stage = Math.min((s.hints[k] || 0) + 1, hs.length);
+    if ((s.hints[k] || 0) < stage) s.hintTotal++;
+    s.hints[k] = stage;
+    if (ev.type === "puzzle") ev.hintStage = stage;
+    return { stage, max: hs.length, text: hs[stage - 1], all: hs.slice(0, stage) };
+  }
+
+  // ---- 리타이어 ----
+  retire() {
+    this.s.retiredAt = this.s.ch || 1;
+    this.queue = [];
+    this.jump("END-RETIRE");
+  }
+}
+
+if (typeof module !== "undefined") module.exports = { SCENES, ORDER, CHAPTERS, CLUES, ENDINGS, PEOPLE, Runner };
+
+</script>
+<script>
+// 《열 개의 침대》 장면 데이터.
+// story.js: 장·엔딩·단서 정의, 1장, 리타이어·탈락 엔딩. 2~13장은 story2~5.js, 퍼즐 시험장은 lab.js.
+"use strict";
+
+// 실제 퍼즐 설정 모음 (각 장에서 채우고, 퍼즐 시험장도 이걸 그대로 쓴다)
+const PZ = {};
+// 고해: 거짓을 '증명할 수 있는' 사람(correct)을 지목해야 산다. 아니면 주인공 탈락 엔딩.
+// correct 는 배열 또는 (s) => 배열 (가진 증거에 따라 달라질 때)
+function confession(prompt, correct, okTo, exclude) {
+  const ok = (s) => (typeof correct === "function" ? correct(s) : correct);
+  return vote({ prompt, correct, exclude: exclude || [], to: (b, s) => (ok(s).includes(b) ? (typeof okTo === "function" ? okTo(b, s) : okTo) : "END-OUT") });
+}
+
+// ================= 장 =================
+chapterDef(1, "열 개의 침대", "C1-01");
+chapterDef(2, "자기소개", "C2-01");
+chapterDef(3, "첫 번째 고해", "C3-01");
+chapterDef(4, "핏자국", "C4-01");
+chapterDef(5, "창고", "C5-01");
+chapterDef(6, "첫 글자", "C6-01");
+chapterDef(7, "두 번째 고해", "C7-01");
+chapterDef(8, "거울 뒤", "C8-01");
+chapterDef(9, "열쇠", "C9-01");
+chapterDef(10, "세 번째 고해", "C10-01");
+chapterDef(11, "관제실", "C11-01");
+chapterDef(12, "온", "C12-01");
+chapterDef(13, "선택", "C13-01");
+
+// ================= 엔딩 =================
+endingDef("solo", "혼자 탈출", "열린 문은 하나였다. 나는 그 문으로 혼자 나갔다.");
+endingDef("together", "같이 탈출", "그날 밤의 진실을 안고, 남은 사람들과 함께 문을 나섰다.");
+endingDef("retire", "리타이어", "문 밖은 출구가 아니었다.");
+endingDef("out", "탈락", "내가 지목한 사람의 거짓을, 나는 증명하지 못했다. 문이 열리고, 이번엔 내 차례였다.");
+endingDef("master", "온의 주인이 되다", "천장의 목소리가 내 목소리로 바뀌었다.", { hidden: true });
+endingDef("corp", "진짜 범인은 문 밖에", "온이 사라졌다. 휴대폰에 메시지가 한 줄 남아 있었다.", { hidden: true });
+
+// ================= 단서 =================
+clueDef("band", "목 밴드 07", "목에 채워진 검은 고무 밴드. 목울대 아래 작은 화면에 07이 떠 있다. 억지로 벗기면 탈락이라고 했다.", { kind: "item" });
+clueDef("headboards", "머리판의 문장들", "침대 머리판마다 새겨진 한 줄씩의 문장. 모두 다른 침대의 위치를 말하고 있다.");
+clueDef("rules", "규칙 카드", "7번 침대 밑에서 나온 코팅된 카드. 천장에서 읽어 준 규칙 다섯 줄이 그대로 인쇄돼 있다. 뒷면은 비어 있다.", { kind: "item" });
+clueDef("doyun_watch", "강도윤의 시계", "강도윤이 자꾸 들여다보는 금빛 시계. 바늘이 새벽 2시 14분에서 멈춰 있다.");
+
+// 숨은 단서 5개 (모두 찾으면 '온의 주인이 되다') — 3단계에서 각 장에 배치
+clueDef("s_habit", "진행자의 말버릇", "\"자, 그럼 정리해 볼까요.\" 어디서 들어 본 말이다.", { secret: true });
+clueDef("s_acrostic", "방송 속 별명", "방송 문장의 첫 글자들이 누군가를 부르고 있었다.", { secret: true });
+clueDef("s_band7", "7번 밴드의 진동", "방송이 나올 때 내 밴드만 다르게 떨린다.", { secret: true });
+clueDef("s_wiring", "관제실로 가는 배선", "거울 뒤 배선은 기계실을 지나 어딘가로 이어진다.", { secret: true });
+clueDef("s_memo", "한영 메모", "영문 자판으로 친 메모. 서율의 버릇이다.", { secret: true });
+
+// 기업의 흔적 4개 (모두 모으면 숨은 엔딩 '진짜 범인은 문 밖에') — 3단계에서 배치
+clueDef("t_contract", "계약서 번호", "차은비 쪽지 뒷면의 계약서 번호.", { trace: true });
+clueDef("t_payment", "사례비 입금자", "류미정이 받은 기사 사례비의 입금자.", { trace: true });
+clueDef("t_message", "경보기 메시지", "\"오늘 밤엔 경보기를 꺼 두세요.\" 발신처가 이상하다.", { trace: true });
+clueDef("t_logo", "메모 뒷면의 로고", "수사 종결 지시 메모 뒷면에 찍힌 로고.", { trace: true });
+
+// ================= 1장 =================
+scene("C1-01", [
+  chapter(1),
+  place("흰 방"),
+  fx("dark"),
+  n("형광등이 깜박인다."),
+  n("눈꺼풀 안쪽까지 하얗다. 천장도, 벽도, 덮고 있는 시트도."),
+  n("몸을 일으키자 머리가 둔하게 울린다. 입안에 쇠 맛이 돈다. 약 냄새."),
+  n("주머니를 더듬는다. 휴대폰도, 지갑도 없다."),
+  think("…어제 집에 들어간 기억이 없다."),
+  n("목에 낯선 무게가 있다. 손으로 더듬자 매끈하고 차가운 고무 띠가 만져진다. 목을 한 바퀴 빈틈없이 감고 있다."),
+  n("침대 옆 금속 프레임에 비친 내 목. 검은 밴드 앞쪽에 작은 화면, 숫자 두 개."),
+  sys("07"),
+  clue("band"),
+  n("고개를 들자 침대가 보인다. 하나, 둘, … 열 개."),
+  n("그리고 그 위에서 하나둘 몸을 일으키는 낯선 사람들."),
+  say(4, "여, 여기 어디예요? 누가… 누가 우리를…"),
+  say(1, "진정들 하세요. 다들 다친 데 없죠? 일단 문부터 찾읍시다."),
+  n("정장 차림의 남자가 일어나 방을 둘러본다. 문은 하나. 손잡이가 없다."),
+  fx("static"),
+  cast("안녕하십니까, 여러분."),
+  n("천장 한가운데의 스피커. 목소리는 기계로 비튼 듯 낮고 고르다."),
+  cast("이곳에 모인 열 분께 규칙을 알려 드리겠습니다. 한 번만 말씀드립니다."),
+  cast("하나. 이 방을 나갈 수 있는 사람은 진실을 가진 사람뿐입니다."),
+  cast("둘. 정해진 시간마다 고해 시간이 옵니다. 모두가 한 명을 지목합니다. 지목된 사람의 거짓이 증명되면 그 사람이 탈락합니다. 증명되지 않으면, 그를 지목한 사람 중 한 명이 탈락합니다."),
+  cast("거짓을 증명하는 것은 이 방에서 여러분이 찾아낸 것들뿐입니다."),
+  cast("셋. 다른 참가자를 직접 탈락시킨 사람은 다음 고해에서 면제됩니다."),
+  cast("넷. 누구든 언제든 리타이어를 선언할 수 있습니다. 리타이어한 사람은 방을 나갑니다."),
+  cast("다섯. 목의 밴드를 억지로 벗으면 탈락합니다."),
+  n("잠깐의 정적."),
+  cast("첫 번째 과제입니다. 모두 자기 번호의 침대로 돌아가십시오. 침대 밑에 각자 받을 것이 있습니다."),
+  cast("남의 침대에 손을 댄 분은… 첫 고해에서 불리해질 겁니다."),
+  fx("static"),
+  n("방송이 끊긴다. 누군가 웃음 같기도 하고 울음 같기도 한 숨을 내쉰다."),
+  say(5, "침대에 번호가 없네요. 머리판에 뭔가 새겨져 있긴 한데."),
+  sys("오른쪽 아래의 [조사하기]로 방을 살펴보세요. [가방]에서 얻은 단서를 사람에게 내밀 수도 있습니다."),
+  go("C1-HUB"),
+]);
+
+scene("C1-HUB", [
+  hub({
+    id: "c1",
+    goal: "자기 번호(7번)의 침대를 찾는다",
+    hints: (s) => has(s, "headboards")
+      ? ["머리판 문장 열 개가 모두 다른 침대의 자리를 말해 줘요. 확실한 것부터 채워 보세요.",
+        "'창고 문 바로 옆', '스피커 아래', '마주 본다' 같은 문장은 자리를 하나로 정해 줘요. 3번과 1번을 먼저 놓고, 7번은 1번과 마주 봐요.",
+        "윗줄은 왼쪽부터 3·9·1·6·10, 아랫줄은 5·2·7·4·8. 7번은 아랫줄 가운데예요."]
+      : ["침대마다 다른 점이 있는지 살펴보세요.", "[조사하기]에서 '침대 머리판'을 보세요.", "'침대 머리판'을 조사하면 문장이 단서로 들어와요."],
+    spots: [
+      { id: "beds", label: "침대 머리판", lines: [
+        n("머리판마다 칼끝으로 긁은 듯한 글씨가 한 줄씩 새겨져 있다."),
+        n("\"3번은 창고 문 바로 옆이다.\" \"7번은 1번과 마주 본다.\" …모두 번호 대신 다른 침대의 자리를 말한다."),
+        think("이걸로 내 침대를 찾으라는 거다."),
+        clue("headboards"),
+      ] },
+      { id: "mirror", label: "벽면 거울", lines: [
+        n("방 한쪽 벽 전체가 거울이다. 열 사람의 창백한 얼굴이 그 안에서도 두리번거린다."),
+        n("가까이 대 본 손가락과 비친 손가락 사이에 틈이 없다."),
+        think("반사 유리. 저 너머에서 누가 보고 있다면…"),
+      ] },
+      { id: "door", label: "손잡이 없는 문", lines: [
+        n("문틈에 손톱을 넣어 보지만 꿈쩍도 하지 않는다. 쇠로 된 문이다."),
+        n("문 옆에 작은 판이 하나. 'STORAGE'. 창고 문이다. 반대편 벽에도 비슷한 문이 있다. 물소리 같은 것이 새어 나온다."),
+      ] },
+      { id: "speaker", label: "천장 스피커", lines: [
+        n("손이 닿지 않는 높이. 둥근 스피커 주위에 작은 카메라 렌즈가 네 개."),
+        n("렌즈 하나가 천천히 나를 향해 돈다."),
+        fx("shake"),
+      ] },
+      { id: "people", label: "사람들 둘러보기", lines: [
+        n("열 사람. 서로 눈을 맞추지 않는다."),
+        say(1, "강도윤입니다. 일단 침착하게, 머리를 맞대 봅시다."),
+        n("강도윤은 말하는 내내 금빛 시계를 들여다본다. 바늘이 움직이지 않는다."),
+        clue("doyun_watch"),
+        say(4, "…진소라라고 해요. 솔직히… 너무 무서워요."),
+        choice([
+          { label: "\"괜찮아요. 같이 찾아봐요.\"", eff: (s) => { s.trust[4] += 1; }, lines: [say(4, "…네. 고마워요."), n("소라가 내 소매 끝을 붙잡는다.")] },
+          { label: "대답하지 않는다", lines: [n("소라는 입술을 깨물고 시선을 떨군다.")] },
+        ]),
+      ] },
+    ],
+    exits: [
+      { id: "pick", label: "내 침대 고르기", cond: (s) => has(s, "headboards"), lines: [go("C1-P1")] },
+    ],
+    present: {
+      "doyun_watch@1": [say(1, "아, 이거요? 고장 났어요. 오래된 거라."), n("대답이 너무 빠르다.")],
+      "headboards@5": [say(5, "아까 봤어요. 논리 문제네요. 열 개 다 채우면 하나로 떨어질 겁니다.")],
+      "band@*": [n("상대가 무심코 자기 목을 더듬는다. 같은 검은 밴드, 다른 숫자.")],
+    },
+  }),
+]);
+
+scene("C1-P1", [
+  puzzle({
+    id: "P1", type: "assign", layout: "beds",
+    title: "내 침대 찾기",
+    prompt: "머리판 문장대로 침대 열 개에 번호를 놓으세요. 침대를 누르면 번호를 고를 수 있어요.",
+    slots: ["A1", "A2", "A3", "A4", "A5", "B1", "B2", "B3", "B4", "B5"],
+    values: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+    rules: [
+      "3번은 창고 문 바로 옆이다.",
+      "1번 침대 바로 위에는 스피커가 있다. (스피커는 윗줄 가운데 위)",
+      "7번은 1번과 마주 본다.",
+      "9번은 3번과 1번 사이에 있다.",
+      "10번과 8번은 서로 마주 본다.",
+      "8번이 샤워실 문에 가장 가깝다.",
+      "6번은 10번 바로 옆이다.",
+      "5번은 3번과 마주 본다.",
+      "4번 양옆에는 7번과 8번이 있다.",
+      "2번은 남은 자리에 있다.",
+    ],
+    answer: { A1: "3", A2: "9", A3: "1", A4: "6", A5: "10", B1: "5", B2: "2", B3: "7", B4: "4", B5: "8" },
+    wrong: "번호를 맞춰 보자 문장 하나가 어긋난다. 다시 보자.",
+    hints: [
+      "자리를 하나로 딱 정해 주는 문장부터 쓰세요. '창고 문 바로 옆', '스피커 아래'.",
+      "3번은 윗줄 왼쪽 끝, 1번은 윗줄 가운데. 7번은 1번과 마주 보니 아랫줄 가운데예요.",
+      "윗줄 왼쪽부터 3·9·1·6·10, 아랫줄 5·2·7·4·8.",
+    ],
+    ok: [
+      n("마지막 번호를 머릿속에 놓는 순간, 아랫줄 가운데 침대가 눈에 들어온다."),
+      think("저기다. 7번."),
+      n("무릎을 꿇고 침대 밑을 들여다본다. 테이프로 붙여 둔 코팅 카드 한 장."),
+      clue("rules"),
+      n("뒤에서 누군가 숨을 들이켠다. 다른 사람들도 하나둘 자기 침대를 찾아 엎드린다."),
+      go("C1-END"),
+    ],
+  }),
+]);
+
+scene("C1-END", [
+  n("열 사람이 각자 침대 옆에 선다. 아무도 앉지 않는다."),
+  fx("static"),
+  cast("잘하셨습니다. 모두 자기 자리를 찾으셨군요."),
+  cast("이제 서로 인사를 나누실 시간입니다. 거짓말은… 조금만 하시길."),
+  n("딸깍. 반대편 벽의 문 하나가 저절로 열린다. 하얀 김이 바닥을 타고 흘러나온다."),
+  room("shower"),
+  n("열 사람의 목에서 숫자 열 개가 일제히 깜박인다. 아직은 모두 하얗다."),
+  go("C2-01"),
+]);
+
+// ================= 리타이어 (엔딩 C) =================
+scene("END-RETIRE", [
+  place("문 앞"),
+  fx("dark"),
+  cast("7번 참가자, 리타이어를 선언하셨습니다."),
+  n("손잡이 없는 문이 소리 없이 열린다. 그 너머는 어둡다."),
+  n("뒤에서 누군가 내 이름을 부른 것 같다. 돌아보지 않는다."),
+  n("한 걸음. 두 걸음. 문이 등 뒤에서 닫힌다."),
+  n("…차갑다."),
+  pause(900),
+  when((s) => (s.retiredAt || 0) < 6,
+    cast("아직 아무것도 모르시는군요."),
+    cast("괜찮습니다. 모르는 채로 끝나는 것도… 대답이니까요.")),
+  when((s) => (s.retiredAt || 0) >= 6 && (s.retiredAt || 0) < 12,
+    cast("거의 다 오셨는데."),
+    cast("그 목소리가 누구 것이었는지, 끝까지 듣고 가셨으면 했습니다.")),
+  when((s) => (s.retiredAt || 0) >= 12,
+    cast("…진, 그날도 이렇게 전화를 안 받았잖아."),
+    n("목소리는 더 이상 비틀려 있지 않다.")),
+  elim(7, "retire"),
+  fx("flash"),
+  n("방 안 생존자 판에서, 07이 붉게 꺼진다."),
+  end("retire"),
+]);
+
+// ================= 고해 탈락 (주인공) =================
+scene("END-OUT", [
+  fx("static"),
+  cast("7번 참가자의 지목은… 증명되지 않았습니다."),
+  n("방 안의 시선이 일제히 나에게 꽂힌다."),
+  n("내가 지목한 사람은 창백한 얼굴로 나를 본다. 그 사람이 거짓말을 하지 않았던 건 아니다. 다만 나에게는, 그걸 보여 줄 것이 하나도 없었다."),
+  cast("규칙 둘. 거짓이 증명되지 않으면, 지목한 사람 중 한 명이 탈락합니다."),
+  cast("…7번 참가자. 문 앞으로 나오십시오."),
+  n("다리가 움직이지 않는다. 그런데도 몸은 문 쪽으로 걸어가고 있다."),
+  when((s) => alive(s, 4), say(4, "아니, 잠깐만요. 잠깐만요…!")),
+  n("손잡이 없는 문이 열린다. 안쪽은 불이 꺼져 있다."),
+  n("등 뒤에서 문이 닫힌다."),
+  pause(900),
+  cast("아쉽네요."),
+  cast("…조금만 더 오면 됐는데."),
+  elim(7, "vote"),
+  fx("flash"),
+  n("생존자 판에서 07이 붉게 꺼진다."),
+  end("out"),
+]);
+
+</script>
+<script>
+// 《열 개의 침대》 2~4장: 자기소개 · 첫 번째 고해 · 핏자국
+"use strict";
+
+clueDef("hyeri_bandage", "문혜리의 붕대", "간호사라던 문혜리가 소라의 손에 감은 붕대. 상처보다 한참 아래에 감겨 있었고, 매듭은 금방 풀렸다.");
+clueDef("taeseok_slip", "오태석의 말실수", "오태석이 강도윤에게 물을 건네며 무심코 \"사장님\"이라고 불렀다. 도윤이 굳은 얼굴로 그를 쳐다봤다.");
+clueDef("jaekyung_note", "윤재경의 수첩", "윤재경 침대 위의 낡은 수첩. 시각·장소·진술이 칸을 나눠 적혀 있다. 서류만 만진 사람의 글씨가 아니다.", { kind: "item" });
+clueDef("mirror_words", "거울의 글씨", "김이 서린 샤워실 거울에 손가락으로 쓴 글씨. \"거짓말쟁이 아홉\".");
+clueDef("fire", "청람빌딩 화재", "3년 전 11월, 청람빌딩 9층 화재. 새벽 2시 14분 첫 신고. 야근하던 스물네 살 직원 한 명이 숨졌다. 사고로 결론 났다.");
+clueDef("prevote", "예비 지목 결과", "예비 지목에서 오태석과 문혜리는 둘 다 남궁현을 찍었다. 강도윤은 백승호를 찍었다.");
+clueDef("drain", "배수구의 핏자국", "샤워실 배수구 둘레에 씻기다 만 붉은 자국. 누군가 물을 오래 틀어 두었다.");
+clueDef("eunbi_note", "차은비의 쪽지", "은비의 베갯잇 안에 접혀 있던 쪽지. \"목소리 = ON? 말끝 올리는 거. 설마 아직 작동하고있어?\"", { kind: "item",
+  inspect: { label: "불빛에 비춰 본다", gives: "t_contract", text: "형광등에 비추자 뒷면에 눌린 자국이 보인다. 다른 종이 위에서 쓴 글씨가 배어 나온 것이다. 'KALYPS — 계약 No. 0314 — 잔금 확인'." } });
+clueDef("timeline", "소등 뒤의 시간표", "불이 꺼진 뒤 샤워실에 들어간 사람은 은비 말고 한 명. 백승호였다.");
+
+// ================= 2장 자기소개 =================
+scene("C2-01", [
+  chapter(2),
+  place("흰 방"),
+  n("열린 문 너머에서 김이 계속 밀려 나온다. 샤워실이다."),
+  n("아무도 먼저 들어가려 하지 않는다."),
+  say(1, "자, 자. 이렇게 서 있어 봐야 소용없습니다. 저 사람 말대로 인사부터 하죠."),
+  say(5, "저 사람이요? 사람인지도 모르잖아요."),
+  n("안경 쓴 남자가 팔짱을 낀 채 천장을 본다. 목소리에 감정이 없다."),
+  say(1, "어쨌든요. 저는 강도윤입니다. 작은 가게 하나 합니다. 1번."),
+  job(1, "가게 운영"),
+  n("가게. 저 정장에, 저 시계에."),
+  say(2, "문혜리예요. 2번. 간호사예요. 응급실에서 8년 일했어요. 다친 분 있으면 말씀하세요."),
+  job(2, "간호사"),
+  say(3, "…오태석. 3번이요. 택시 몰아요."),
+  job(3, "택시 기사"),
+  n("머리가 희끗한 남자는 그 말만 하고 침대 모서리에 앉는다. 손이 떨리고 있다."),
+  say(4, "진소라예요. 4번이고… 대학생이에요. 휴학 중이에요."),
+  job(4, "대학생"),
+  say(5, "백승호. 회사원입니다. 5번."),
+  job(5, "회사원"),
+  say(6, "류미정. 6번. 그냥 애 키우는 주부예요."),
+  job(6, "주부"),
+  n("말투가 주부 같지 않다. 날이 서 있다. 모두의 얼굴을 하나씩 훑는 눈도."),
+  n("모두가 나를 본다."),
+  choice([
+    { label: "\"한서진이에요. 7번이요.\"", lines: [say(7, "한서진이에요. 7번이요. 회사 다녀요."), n("목소리가 생각보다 덜 떨린다.")] },
+    { label: "\"…7번이요. 이름은 나중에요.\"", lines: [say(7, "7번이요. 이름은… 나중에 말할게요."), say(6, "왜요? 이름 말하면 안 될 이유라도 있어요?"), say(7, "…한서진이요. 회사 다녀요."), n("류미정이 입꼬리만 올린다.")] },
+  ]),
+  job(7, "회사원"),
+  say(8, "남궁현이요. 8번. 배달 일 해요. 오토바이로요."),
+  job(8, "배달 기사"),
+  say(8, "근데 저 진짜 왜 여기 있는지 모르겠어요. 마지막으로 기억나는 게 콜 받고 엘리베이터 탄 거거든요."),
+  say(9, "차은비. 9번. 프리랜서로 디자인 해요."),
+  job(9, "디자이너"),
+  n("차은비는 말하면서도 천장 스피커에서 눈을 떼지 않는다."),
+  say(10, "윤재경입니다. 10번. 구청에서 일하다 은퇴했습니다."),
+  job(10, "전직 구청 공무원"),
+  flag("introduced"),
+  n("열 명. 열 개의 이름. 그리고 그중 몇 개는 거짓말이다. 왜 그런 확신이 드는지는 모르겠다."),
+  fx("static"),
+  cast("인사 잘 들었습니다."),
+  cast("샤워실을 열어 두었습니다. 씻으셔도 되고, 둘러보셔도 됩니다."),
+  cast("거울을… 잘 보시길."),
+  fx("static"),
+  room("shower"),
+  sys("[이동]으로 샤워실에 갈 수 있습니다."),
+  go("C2-HUB"),
+]);
+
+PZ.P2 = {
+  id: "P2", type: "env", title: "김 서린 거울", reveal: "거짓말쟁이 아홉",
+  prompt: "샤워실 장치를 조작해 거울에 김을 서리게 하세요. 다 맞췄으면 [기다리기]를 누르세요.",
+  controls: [
+    { id: "water", label: "수도꼭지", options: ["잠금", "찬물", "온수"] },
+    { id: "door", label: "샤워실 문", options: ["열림", "닫힘"] },
+    { id: "fan", label: "환풍기", options: ["켜짐", "꺼짐"] },
+  ],
+  start: { water: "잠금", door: "열림", fan: "켜짐" },
+  answer: { water: "온수", door: "닫힘", fan: "꺼짐" },
+  wrong: "기다려 봐도 거울은 맑은 그대로다. 김이 어디론가 빠져나간다.",
+  hints: ["김이 서리려면 뜨거운 공기가 샤워실 안에 머물러야 해요.", "물은 온수로, 공기가 빠져나갈 길은 모두 막으세요.", "수도꼭지 온수 · 문 닫힘 · 환풍기 꺼짐."],
+};
+
+PZ.P3 = {
+  id: "P3", type: "testimony", title: "거짓 자기소개",
+  prompt: "세 번에 걸쳐, 거짓이 섞인 말을 고르고 그 말을 깨는 단서를 내미세요.",
+  rounds: [
+    { statements: [
+      { who: 2, text: "응급실 간호사로 8년 일했어요. 피 보는 건 익숙해요." },
+      { who: 5, text: "IT 회사 다닙니다. 평범한 회사원이에요." },
+      { who: 8, text: "배달 일 해요. 이 동네 저 동네 다 다녀요." },
+    ], stmt: 0, clue: "hyeri_bandage" },
+    { statements: [
+      { who: 3, text: "택시를 십 년 넘게 몰았소." },
+      { who: 1, text: "여기 계신 분들은 다 오늘 처음 뵙는 분들이죠." },
+      { who: 6, text: "애 둘 키우느라 정신없는 사람이에요." },
+    ], stmt: 1, clue: "taeseok_slip" },
+    { statements: [
+      { who: 9, text: "프리랜서라 밤낮이 바뀌어서 살아요." },
+      { who: 4, text: "학교는 쉬고 있어요. 그냥 좀 지쳐서요." },
+      { who: 10, text: "평생 구청에서 서류만 만지다 나왔습니다." },
+    ], stmt: 2, clue: "jaekyung_note" },
+  ],
+  pool: ["band", "headboards", "rules", "doyun_watch", "hyeri_bandage", "taeseok_slip", "jaekyung_note", "mirror_words"],
+  wrong: "상대가 미간을 찌푸린다. \"그게 무슨 상관인데요?\" 이 단서로는 깨지지 않는다.",
+  hints: [
+    "2장에서 직접 본 장면 세 개를 떠올려 보세요. 붕대, 물 한 잔, 수첩.",
+    "간호사의 서툰 붕대, '처음 뵙는다'는 사람을 '사장님'이라 부른 사람, 서류만 만졌다는 사람의 수첩.",
+    "혜리의 첫 말 → 「문혜리의 붕대」, 도윤의 말 → 「오태석의 말실수」, 재경의 말 → 「윤재경의 수첩」.",
+  ],
+};
+
+scene("C2-HUB", [
+  hub({
+    id: "c2",
+    goal: "자기소개 속 거짓을 찾는다",
+    hints: (s) => {
+      const need = ["hyeri_bandage", "taeseok_slip", "jaekyung_note"].filter((k) => !has(s, k)).length;
+      if (!on(s, "solved:P2")) return ["진행자가 '거울을 잘 보라'고 했어요.", "[이동]으로 샤워실에 가서 '거울'을 조사하세요.", "샤워실 거울을 조사하면 퍼즐이 열려요."];
+      if (need) return ["거짓말쟁이가 아홉이라면, 자기소개를 하나씩 의심해 볼 차례예요.", "흰 방의 사람들, 샤워실의 깨진 타일, 사람들 침대를 둘러보세요.", "'깨진 타일'(샤워실), '물 마시는 사람들', '윤재경의 침대'를 조사하면 단서가 모여요."];
+      return ["단서가 다 모였어요.", "[▸ 거짓을 밝힌다]를 누르세요.", "붕대-혜리, 말실수-도윤, 수첩-재경."];
+    },
+    spots: [
+      { id: "mirror", room: "shower", label: "거울", lines: [
+        n("세면대 위로 커다란 거울. 김이 닿았다가 금세 사라진다. 환풍기가 웅웅 돌고 있다."),
+        n("가까이 보니 거울 표면에 기름 같은 얼룩이 길게 그어져 있다. 손가락 자국이다."),
+        think("김이 서리면 보이겠지. 누가 일부러 써 둔 거라면."),
+        go("C2-P2"),
+      ] },
+      { id: "tile", room: "shower", label: "깨진 타일", lines: [
+        n("샤워 부스 바닥 타일 하나가 깨져 날이 서 있다."),
+        n("뒤따라 들어온 소라가 미끄러지며 손을 짚는다."),
+        say(4, "아…!"),
+        n("손바닥에서 피가 번진다. 깊지는 않다."),
+        say(2, "잠깐만요, 제가 볼게요. 간호사예요."),
+        n("혜리가 셔츠 자락을 찢어 붕대를 만든다. 그런데 손바닥이 아니라 손목 아래쪽, 상처도 없는 곳에 감는다."),
+        n("매듭을 묶는 손이 어설프다. 소라가 손을 쥐자 붕대가 스르륵 풀린다."),
+        say(2, "…긴장해서 그래요. 다시 할게요."),
+        think("응급실 8년이라고 하지 않았나."),
+        clue("hyeri_bandage"),
+        choice([
+          { label: "붕대를 대신 감아 준다", eff: (s) => { s.trust[4] += 1; }, lines: [n("상처 위를 꾹 눌러 피를 멈추고 천을 감는다."), say(4, "…고마워요. 손이 따뜻하네요."), n("혜리는 아무 말 없이 샤워실을 나간다.")] },
+          { label: "혜리에게 맡긴다", lines: [n("혜리가 두 번째로 감은 붕대도 헐겁다. 소라는 말없이 손을 감싸 쥔다.")] },
+        ]),
+      ] },
+      { id: "drainA", room: "shower", label: "배수구", lines: [
+        n("물이 고이지 않고 빠르게 빠져나간다. 아래로 깊은 관이 이어진 소리."),
+        n("배수구 철망이 새것처럼 반짝인다. 물때 하나 없다."),
+      ] },
+      { id: "fan", room: "shower", label: "환풍기", lines: [
+        n("천장 구석의 환풍기. 스위치는 문 옆 벽에 있다."),
+        n("환풍기 날개 사이로 붉은 불빛이 잠깐 깜박인다. 여기에도 렌즈가 있다."),
+      ] },
+      { id: "water", label: "물 마시는 사람들", lines: [
+        n("문 옆 탁자에 생수병 몇 개가 놓여 있다. 오태석이 한 병을 따서 강도윤에게 내민다."),
+        say(3, "사장님, 물 좀 드세요."),
+        n("공기가 굳는다."),
+        say(1, "…사장님이라뇨. 저 아세요?"),
+        say(3, "아, 아니… 그냥. 옷 입은 게 꼭 사장님 같아서 그랬소."),
+        n("도윤은 물병을 받지 않는다. 태석의 손이 허공에서 머쓱하게 내려간다."),
+        clue("taeseok_slip"),
+      ] },
+      { id: "bed10", label: "윤재경의 침대", lines: [
+        n("윤재경은 침대 끝에 꼿꼿이 앉아 모두를 보고 있다. 시트 위에 손바닥만 한 수첩이 놓여 있다."),
+        say(10, "보셔도 됩니다. 별건 없어요."),
+        n("펼쳐 보니 오늘 일이 벌써 적혀 있다. '04:10 기상 추정. 10인. 출입구 1(잠김). 스피커 1, 렌즈 4.'"),
+        n("칸을 나눠 시각, 장소, 누가 무슨 말을 했는지까지."),
+        think("서류만 만진 사람의 메모가 아니다. 현장을 기록하는 사람의 메모다."),
+        clue("jaekyung_note"),
+      ] },
+      { id: "eunbi", label: "차은비", lines: [
+        n("은비는 여전히 스피커를 올려다보고 있다."),
+        say(7, "뭐 들려요?"),
+        say(9, "…아니요. 그냥 목소리가요. 기계로 바꾼 목소리인데 말하는 박자가 사람 같지 않아서요."),
+        say(9, "사람 같지 않은데, 이상하게 익숙해요."),
+        n("은비가 그 말을 하고는 스스로 놀란 듯 입을 다문다."),
+      ] },
+      { id: "sora", label: "진소라", lines: [
+        n("소라는 무릎을 끌어안고 침대에 앉아 있다."),
+        say(4, "…저 사람들 다 뭔가 숨기는 것 같지 않아요?"),
+        say(4, "근데 웃긴 게요, 저도 그래요. 저도 뭔가 숨기고 있는 것 같은 얼굴일 거예요, 아마."),
+        choice([
+          { label: "\"다들 무서워서 그래요.\"", lines: [say(4, "그렇겠죠. …그렇겠죠.")] },
+          { label: "\"뭘 숨기는데요?\"", lines: [n("소라의 얼굴이 하얗게 질린다."), say(4, "아, 아니요. 그냥 해 본 말이에요.")] },
+        ]),
+      ] },
+      { id: "habit", room: "white", label: "내 침대", cond: (s) => on(s, "solved:P2"), lines: [
+        n("침대에 걸터앉는다. 머리판 너머로 천장 스피커가 보인다. 아까 그 목소리가 다시 귓가에 돈다."),
+        n("'자, 그럼 정리해 볼까요.'"),
+        n("기계로 비튼 목소리였다. 그런데 그 말을 들은 순간, 목덜미가 서늘해졌다."),
+        think("서율이 그랬다. 회의 끝날 때마다, 밥 먹고 나서도, 싸우고 나서도. '자, 그럼 정리해 볼까요.'"),
+        think("…우연이다. 흔한 말이다."),
+        n("그래도 그 말이 귓가에서 떠나지 않는다."),
+        clue("s_habit"),
+      ] },
+    ],
+    exits: [
+      { id: "accuse", label: "거짓을 밝힌다", cond: (s) => on(s, "solved:P2") && has(s, "hyeri_bandage") && has(s, "taeseok_slip") && has(s, "jaekyung_note"), lines: [go("C2-P3")] },
+    ],
+    present: {
+      "hyeri_bandage@2": [say(2, "…오래 쉬었어요. 손이 굳었나 보죠."), n("혜리가 손을 등 뒤로 감춘다.")],
+      "taeseok_slip@3": [say(3, "그냥 말이 헛나온 거요. 늙으면 그래요.")],
+      "taeseok_slip@1": [say(1, "저 사람이 나를 어떻게 알겠습니까. 됐어요.")],
+      "jaekyung_note@10": [say(10, "버릇입니다. 오래된 버릇."), n("그는 수첩을 돌려받아 품에 넣는다.")],
+      "mirror_words@*": [n("상대는 거울의 글씨 이야기를 듣고 시선을 피한다. 아홉 중에 자기가 들어 있다는 듯이.")],
+      "mirror_words@8": [say(8, "아홉이요? 그럼 하나는 거짓말쟁이가 아니란 거네요. …그게 저였으면 좋겠다.")],
+      "doyun_watch@1": [say(1, "시계 얘기는 그만하시죠.")],
+    },
+  }),
+]);
+
+scene("C2-P2", [
+  puzzle(Object.assign({}, PZ.P2, { ok: [
+    n("문을 닫고 환풍기를 끄자 샤워실이 금세 뿌옇게 찬다."),
+    n("거울 위로 김이 내려앉는다. 그리고 김이 서리지 않는 자리, 손가락이 지나간 자국만 검게 남는다."),
+    fx("shake"),
+    n("거짓말쟁이 아홉."),
+    clue("mirror_words"),
+    n("뒤에서 누군가 숨을 삼킨다. 은비다. 언제 따라 들어왔는지 모르겠다."),
+    say(9, "아홉이면… 열 명 중에 아홉이요?"),
+    fx("static"),
+    cast("잘 찾으셨습니다."),
+    cast("자, 그럼 정리해 볼까요."),
+    cast("여러분의 자기소개에는 거짓이 섞여 있습니다. 다음 고해 전에 그 거짓을 찾아 두시는 게 좋을 겁니다."),
+    fx("static"),
+    n("은비의 얼굴이 굳는다. 나도 모르게 숨을 멈추고 있었다."),
+    go("C2-HUB"),
+  ] })),
+]);
+
+scene("C2-P3", [
+  n("모두를 흰 방 가운데로 불러 모은다."),
+  say(7, "자기소개, 다 사실은 아닌 것 같아요."),
+  say(1, "이봐요. 지금 누굴 거짓말쟁이로 몰려는 겁니까."),
+  say(5, "들어나 보죠. 어차피 고해 때 누군가는 지목해야 하니까."),
+  puzzle(Object.assign({}, PZ.P3, { ok: [
+    n("세 번째 단서를 내밀자, 방 안이 조용해진다."),
+    say(2, "…간호사는 아니에요. 병원 근처에서 일한 적은 있어요. 그게 다예요."),
+    say(10, "형사였습니다. 이십 년. 그만둔 지는 삼 년 됐고요. 숨기려던 건 아닙니다. 말해 봐야 좋을 게 없어서요."),
+    job(10, "전직 형사"),
+    say(1, "나는 할 말 없습니다. 저 양반이 말실수 한 걸 가지고 뭘 어쩌라고요."),
+    n("태석은 고개를 숙이고 있다. 도윤은 그쪽을 한 번도 보지 않는다."),
+    say(6, "재밌네. 열 명 중에 아홉이 거짓말쟁이래. 나머지 하나는 누굴까."),
+    n("미정의 시선이 천천히 방을 돈다. 그리고 나에게서 멈춘다."),
+    fx("static"),
+    cast("자기소개 시간이 끝났습니다."),
+    cast("첫 번째 고해까지 조금 남았습니다. 남은 시간을 잘 쓰시길."),
+    go("C3-01"),
+  ] })),
+]);
+
+// ================= 3장 첫 번째 고해 =================
+PZ.P4 = {
+  id: "P4", type: "assign", layout: "vote", title: "표의 흐름",
+  prompt: "예비 지목 집계: 강도윤 1표, 백승호 1표, 남궁현 2표. 이 네 사람이 누구를 찍었는지 맞히세요.",
+  slots: ["1", "2", "3", "5"],
+  slotLabel: (k) => PEOPLE[k].name,
+  values: ["1", "5", "8"],
+  valueLabel: (v) => PEOPLE[v].name + "에게",
+  rules: [
+    "집계판에 뜬 건 이 네 사람의 표뿐이다. 자기 자신은 찍을 수 없었다.",
+    "백승호: \"나는 강도윤 씨를 찍었습니다. 숨길 것 없어요.\"",
+    "문혜리: \"저는… 태석 씨랑 같은 사람을 찍었어요.\"",
+    "오태석: \"백승호 씨는 안 찍었소.\"",
+  ],
+  answer: { 1: "5", 2: "8", 3: "8", 5: "1" },
+  wrong: "숫자를 다시 세어 보지만 집계판과 맞지 않는다.",
+  hints: [
+    "확실한 말부터 쓰세요. 승호는 자기가 누구를 찍었는지 밝혔어요.",
+    "강도윤 1표는 승호의 표예요. 태석은 승호를 안 찍었고 도윤도 아니라면 남은 건 한 명이에요. 혜리는 태석을 따라가요.",
+    "도윤 → 승호, 혜리 → 현, 태석 → 현, 승호 → 도윤.",
+  ],
+};
+
+scene("C3-01", [
+  chapter(3),
+  place("흰 방"),
+  fx("dark"),
+  n("형광등 몇 개가 꺼지고, 방이 반쯤 어두워진다."),
+  n("시간을 알 방법이 없다. 배가 고픈지도 모르겠다. 입안의 약 맛만 계속 남아 있다."),
+  say(6, "이봐요, 강도윤 씨."),
+  n("미정이 도윤의 침대 앞에 선다."),
+  say(6, "그 시계, 아까부터 계속 보던데. 2시 14분에 멈춰 있죠?"),
+  say(1, "고장 난 시계라고 했잖습니까."),
+  say(6, "2시 14분. 어디서 많이 들어 본 시각이라서요."),
+  n("미정은 대답을 기다리지 않고 돌아선다."),
+  fx("static"),
+  cast("첫 번째 고해 전에, 예비 지목을 하겠습니다."),
+  cast("일부 참가자의 표만 숫자로 보여 드립니다. 누가 누구를 찍었는지는… 직접 알아내 보십시오."),
+  n("문 위의 검은 판에 숫자가 뜬다. 01: 1, 05: 1, 08: 2."),
+  say(8, "저요? 저한테 두 표요? 저 아무것도 안 했는데요!"),
+  go("C3-HUB"),
+]);
+
+scene("C3-HUB", [
+  hub({
+    id: "c3",
+    goal: "첫 번째 고해 전에, 누가 무엇을 숨기는지 알아낸다",
+    hints: (s) => !on(s, "solved:P4")
+      ? ["집계판부터 풀어 보세요.", "사람들에게 누구를 찍었는지 물어보세요. '예비 지목 이야기'를 조사하면 퍼즐이 열려요.", "'예비 지목 이야기' → 퍼즐."]
+      : !has(s, "fire")
+        ? ["멈춘 시계가 가리키는 시각이 걸려요.", "미정이 그 시각을 아는 것 같아요. 미정에게 「강도윤의 시계」를 내밀어 보세요.", "[가방]에서 「강도윤의 시계」를 고르고 류미정에게 내미세요."]
+        : ["이제 도윤을 몰아붙일 수 있어요.", "도윤에게 「청람빌딩 화재」를 내밀어 보세요. 그다음 고해로 가요.", "고해에서는 거짓을 증명할 수 있는 사람, 강도윤을 지목하세요."],
+    spots: [
+      { id: "tally", label: "예비 지목 이야기", lines: [
+        n("다들 누가 누구를 찍었는지 슬금슬금 말을 꺼낸다. 말하지 않는 사람도 있다."),
+        go("C3-P4"),
+      ] },
+      { id: "sora", label: "진소라", lines: [
+        say(4, "고해에서 증명 못 하면… 지목한 사람이 나가야 되는 거죠? 그럼 아무도 안 찍으면요?"),
+        say(5, "규칙에 '모두가 한 명을 지목한다'고 했어요. 안 찍는 선택지는 없는 겁니다."),
+        n("승호가 지나가며 말을 툭 던진다. 소라의 어깨가 움츠러든다."),
+        choice([
+          { label: "\"내가 먼저 확실히 알아낼게요. 그다음에 따라와요.\"", eff: (s) => { s.trust[4] += 1; }, lines: [say(4, "…네. 서진 씨 따라갈게요.")] },
+          { label: "\"각자 판단해야죠.\"", lines: [say(4, "…그렇죠.")] },
+        ]),
+      ] },
+      { id: "hyun", label: "남궁현", lines: [
+        say(8, "저 진짜 억울해요. 왜 저를 찍어요? 저 여기 아는 사람 하나도 없다니까요."),
+        say(8, "그 사람들 저를 보는 눈빛이 이상해요. 제가 뭘 알고 있다는 것처럼."),
+        when((s) => has(s, "prevote"), think("태석과 혜리는 둘 다 현을 찍었다. 아는 사람도 없다는 현을.")),
+      ] },
+      { id: "eunbi", label: "차은비", lines: [
+        n("은비는 또 스피커 아래에 서 있다. 입술이 소리 없이 움직인다. 숫자를 세는 것 같다."),
+        say(9, "방송이요, 매번 똑같이 늦게 시작해요. 딱 0.7초씩. 사람이 직접 말하면 매번 조금씩 달라지거든요."),
+        say(9, "꼭 누가 글을 넣으면 기계가 대신 읽어 주는 것 같아요."),
+        say(7, "기계요? 그럼 저 목소리 뒤에 누군가 있다는 거예요?"),
+        say(9, "…모르겠어요. 아직은."),
+      ] },
+      { id: "door", label: "손잡이 없는 문", lines: [
+        n("탈락한 사람은 저 문으로 나간다. 리타이어한 사람도."),
+        n("문 아래 틈으로 바람이 조금 들어온다. 차갑고, 쇠 냄새가 난다."),
+        think("저 너머가 정말 바깥일까."),
+      ] },
+    ],
+    exits: [
+      { id: "confess", label: "고해 시간을 맞는다", cond: (s) => on(s, "solved:P4") && has(s, "fire") && on(s, "doyun_pressed"), lines: [go("C3-VOTE")] },
+    ],
+    present: {
+      "doyun_watch@6": [
+        say(6, "역시. 2시 14분."),
+        say(6, "삼 년 전 청람빌딩 불난 날. 첫 신고가 2시 14분이었어요."),
+        say(7, "그걸 어떻게 그렇게 정확히 알아요?"),
+        say(6, "…신문에서 봤겠죠. 다들 보잖아요."),
+        n("미정이 말을 돌린다. 하지만 도윤의 얼굴은 이미 잿빛이다."),
+        clue("fire"),
+        n("나는 그 이름을 듣는 순간부터 아무 소리도 들리지 않았다."),
+        think("청람빌딩 9층. 서율이 죽은 곳."),
+        think("이 사람들이 그날 밤과 엮여 있다면… 나는 왜 여기 있지?"),
+      ],
+      "fire@1": [
+        say(7, "청람빌딩. 거기랑 무슨 관계예요?"),
+        say(1, "…관계없습니다."),
+        say(3, "사장님."),
+        n("태석이 처음으로 고개를 든다."),
+        say(3, "그만하시오. 다들 알게 될 거요."),
+        say(1, "닥쳐요!"),
+        n("도윤의 고함이 흰 벽에 부딪혀 돌아온다. 아무도 움직이지 않는다."),
+        say(1, "…건물주였습니다. 그게 죄예요? 불은 전기 누전이었어요. 조사도 다 끝났습니다."),
+        job(1, "청람빌딩 건물주"),
+        flag("doyun_pressed"),
+      ],
+      "fire@3": [say(3, "…나는 그날 그 건물에 있었소. 거기까지만 말하겠소."), n("태석이 다시 고개를 숙인다.")],
+      "fire@10": [say(10, "그 사건이라면 압니다."), n("재경은 그 이상 말하지 않는다. 수첩을 쥔 손에 힘이 들어간다.")],
+      "fire@4": [n("소라가 그 이름을 듣자마자 숨을 멈춘다."), say(4, "…몰라요. 처음 들어요.")],
+      "prevote@3": [say(3, "현 씨한테 미안하오. 그냥… 그 젊은이 얼굴을 어디서 본 것 같아서.")],
+      "prevote@2": [say(2, "태석 씨 따라 찍었어요. 이유는 없어요.")],
+      "doyun_watch@1": [say(1, "그 얘기는 그만하자니까요.")],
+      "taeseok_slip@1": [say(1, "말실수라고 했잖아요.")],
+    },
+  }),
+]);
+
+scene("C3-P4", [
+  puzzle(Object.assign({}, PZ.P4, { ok: [
+    n("숫자가 맞아떨어진다."),
+    think("태석과 혜리는 둘 다 현을 찍었다. 도윤은 승호를."),
+    think("현은 '아는 사람이 하나도 없다'고 했다. 그런데 저 둘은 현을 알아보는 것 같다."),
+    clue("prevote"),
+    think("그리고 도윤의 멈춘 시계. 아까 미정은 그 시각을 아는 사람처럼 말했다. 미정에게 물어봐야겠다."),
+    go("C3-HUB"),
+  ] })),
+]);
+
+scene("C3-VOTE", [
+  fx("static"),
+  cast("첫 번째 고해 시간입니다."),
+  cast("지목된 사람의 거짓이 증명되면, 그 사람이 탈락합니다. 증명되지 않으면, 그를 지목한 사람 중 한 명이 탈락합니다."),
+  n("열 사람이 서로를 본다. 누군가 침을 삼키는 소리가 크게 들린다."),
+  confession("고해 시간입니다. 거짓을 증명할 수 있는 사람을 지목하십시오.", [1], "C3-RESULT"),
+]);
+
+scene("C3-RESULT", [
+  n("손가락이 강도윤을 가리킨다. 다른 손가락들도 하나둘 같은 곳을 향한다."),
+  n("소라는 마지막까지 망설이다, 내 손끝을 따라 도윤을 가리킨다."),
+  fx("static"),
+  cast("지목 결과를 알려 드립니다."),
+  cast("1번 강도윤. 일곱 표."),
+  cast("증거를 확인했습니다. 2시 14분에 멈춘 시계. 그리고 청람빌딩 화재."),
+  cast("1번 참가자의 거짓이 증명되었습니다. 청람빌딩의 건물주. 그리고 그날 밤, 비상구를 잠그라고 지시한 사람."),
+  say(1, "그건… 그건 도난 때문에, 다들 그렇게 해요! 다들!"),
+  cast("1번 참가자. 문 앞으로 나오십시오."),
+  say(1, "싫습니다."),
+  n("도윤이 침대 프레임을 두 손으로 움켜쥔다. 손마디가 하얘진다."),
+  say(1, "안 나갑니다. 날 끌어낼 사람이 여기 누가 있어요? 다들 똑같이 갇힌 처지에!"),
+  say(1, "도와줘요. 다들 힘 합치면, 저 문 같은 거 부술 수 있잖아요. 네?"),
+  n("아무도 움직이지 않는다. 그가 한 사람씩 얼굴을 훑는다. 태석에게서 눈이 멈춘다. 태석은 고개를 떨군다."),
+  cast("규칙을 따르지 않는 분은 밴드가 대신 모셔 갑니다."),
+  n("삑. 도윤의 목에서 날카로운 소리가 난다. 밴드 화면의 01이 깜박이기 시작한다."),
+  n("삑, 삑. 간격이 짧아진다."),
+  say(1, "컥…!"),
+  n("도윤이 목을 부여잡고 무릎을 꿇는다. 밴드가 조여드는 게 눈에 보인다. 얼굴이 순식간에 검붉게 달아오르고, 숨이 끊어질 듯 새어 나온다."),
+  n("그가 손톱으로 목의 밴드를 긁는다. 벗겨지지 않는다. 규칙 다섯. 억지로 벗으면 탈락."),
+  say(4, "그만해요, 그만…! 저러다 죽어요!"),
+  n("삑삑삑삑."),
+  say(1, "알, 았어… 간다고… 간다고!"),
+  n("소리가 멎고, 밴드가 느슨해진다. 도윤이 바닥에 엎드린 채 쉰 소리로 헐떡인다. 목에 붉은 줄이 선명하다. 한참 뒤에야 비틀거리며 일어선다."),
+  n("문 앞까지 걸어가는 동안 그는 한 번도 목에서 손을 떼지 않는다."),
+  think("거부할 수 없다. 저 밴드가 있는 한, 누구도."),
+  say(1, "…태석 씨. 당신도 알잖아. 당신도 거기 있었잖아."),
+  n("문이 열린다. 안은 불이 꺼져 있다."),
+  n("문이 닫힌다."),
+  pause(1200),
+  n("아무 소리도 나지 않는다. 그게 더 무섭다."),
+  elim(1, "vote"),
+  fx("flash"),
+  n("문 위 판에서 01이 붉게 꺼진다."),
+  say(4, "…방금 저거 뭐예요. 왜 빨개져요? 나간 거잖아요. 나간 거죠?"),
+  n("아무도 대답하지 않는다."),
+  n("재경이 수첩에 무언가를 적는다. 손이 처음으로 떨린다."),
+  fx("static"),
+  cast("첫 번째 고해를 마칩니다."),
+  cast("오늘 밤은 소등합니다. 편히 쉬십시오."),
+  fx("dark"),
+  n("불이 꺼진다."),
+  go("C4-01"),
+]);
+
+// ================= 4장 핏자국 =================
+PZ.P5 = {
+  id: "P5", type: "grid", title: "그 사이의 20분",
+  prompt: "소등 뒤, 은비가 사라지기 전 20분. 증언대로 다섯 사람의 자리를 채우세요.",
+  rows: ["5", "8", "4", "3", "6"], rowLabel: (k) => PEOPLE[k].name,
+  cols: ["흰 방 침대", "창고 문 앞", "샤워실"],
+  times: ["소등 뒤 20분"],
+  rules: [
+    "현: \"소라 씨가 무섭다고 해서, 소라 씨 침대 옆에 계속 앉아 있었어요.\"",
+    "혜리: \"미정 씨는 제 옆 침대에서 밤새 기침했어요. 한 번도 안 일어났어요.\"",
+    "재경: \"태석 씨는 창고 문 앞에 쭈그려 앉아 있었습니다. 문 틈으로 바람이 들어오는 자리요.\"",
+    "재경: \"샤워실에 들어간 건 은비 씨 말고 딱 한 사람입니다. 얼굴은 못 봤어요.\"",
+    "다섯 중 샤워실에 간 사람은 있다. 다른 누구도 그 시각에 자리를 비우지 않았다.",
+  ],
+  answer: { 5: "샤워실", 8: "흰 방 침대", 4: "흰 방 침대", 3: "창고 문 앞", 6: "흰 방 침대" },
+  wrong: "누군가의 증언과 어긋난다. 다시 맞춰 보자.",
+  hints: [
+    "자리를 확실히 말해 주는 증언부터 채우세요.",
+    "현과 소라는 함께 침대에, 미정도 침대에, 태석은 창고 문 앞이에요.",
+    "남은 한 사람, 백승호가 샤워실이에요.",
+  ],
+};
+
+scene("C4-01", [
+  chapter(4),
+  place("흰 방"),
+  fx("dark"),
+  n("잠들었던 걸까. 눈을 떴을 때도 방은 어둡다."),
+  n("물소리가 들린다. 샤워실 쪽이다. 꽤 오래 흐른 소리."),
+  n("다시 눈을 감는다. 눈을 감으면 안 될 것 같은데."),
+  pause(800),
+  n("형광등이 한꺼번에 켜진다."),
+  fx("static"),
+  cast("좋은 아침입니다."),
+  cast("5번 참가자는 다른 참가자를 탈락시켰습니다. 규칙 셋에 따라, 다음 고해에서 면제됩니다."),
+  n("방 안의 모든 고개가 백승호에게 돌아간다."),
+  say(5, "…뭐라는 거야. 나 아무것도 안 했어요. 계속 자고 있었어요."),
+  n("그리고 누군가 눈치챈다. 침대 하나가 비어 있다. 9번."),
+  say(2, "은비 씨는요? 차은비 씨 어디 갔어요?"),
+  n("문 위 판의 09가 꺼져 있다. 붉게."),
+  fx("flash"),
+  elim(9, "kill"),
+  say(4, "싫어, 싫어 싫어…"),
+  n("소라가 귀를 막고 주저앉는다."),
+  say(5, "난 아니라니까! 저 목소리 말을 믿어요? 우릴 이렇게 가둔 놈 말을?"),
+  say(10, "그럼 확인하면 됩니다. 다들 움직이지 마세요."),
+  n("재경의 목소리가 바뀌어 있다. 낮고 단단하다. 현장의 목소리다."),
+  n("재경이 먼저 샤워실로 들어간다. 한참 뒤, 굳은 얼굴로 나온다."),
+  say(10, "…시신이 없습니다. 이렇게 피가 남았는데 사람이 없어요."),
+  fx("static"),
+  cast("탈락하신 분은 저희가 모셨습니다. 걱정하지 마십시오."),
+  n("걱정하지 말라는 말이 이렇게 무서울 수 있다는 걸, 처음 알았다."),
+  go("C4-HUB"),
+]);
+
+scene("C4-HUB", [
+  hub({
+    id: "c4",
+    goal: "은비에게 무슨 일이 있었는지 확인한다",
+    hints: (s) => !has(s, "drain") || !has(s, "eunbi_note")
+      ? ["은비가 있던 곳과 마지막으로 간 곳을 살펴보세요.", "샤워실의 배수구, 은비의 침대를 조사하세요.", "'배수구'(샤워실)와 '차은비의 침대'(흰 방)를 조사하세요."]
+      : !on(s, "solved:P5")
+        ? ["이제 그 시간에 누가 어디 있었는지 맞춰 볼 차례예요.", "'증언 모으기'를 조사하면 시간표 퍼즐이 열려요.", "'증언 모으기' → 퍼즐."]
+        : ["승호를 몰아세울 증거가 모였어요.", "백승호에게 「소등 뒤의 시간표」를 내미세요.", "[가방] → 「소등 뒤의 시간표」 → 백승호."],
+    spots: [
+      { id: "drain", room: "shower", label: "배수구", lines: [
+        n("샤워기가 틀어진 채 그대로다. 누가 잠그는 걸 잊은 게 아니다. 끝까지 틀어 둔 것이다."),
+        n("물을 잠근다. 배수구 둘레, 줄눈 사이에 씻기다 만 붉은 자국이 남아 있다."),
+        n("철망에 긴 머리카락이 엉켜 있다. 끝이 노랗게 탈색된 머리. 은비의 머리색이다."),
+        think("여기서 무슨 일이 있었는지는 보지 않아도 알 것 같다."),
+        n("그 이상은 보지 않기로 한다."),
+        n("고개를 돌리다 샤워 부스 안쪽 벽에서 멈춘다. 사람 하나가 겨우 지나갈 만한 점검구 뚜껑이 반쯤 열려 있다. 어제는 분명 닫혀 있었다."),
+        n("바닥 타일 위로 무언가를 끌고 간 자국이 그 안으로 이어진다. 뚜껑 바깥쪽에는 손잡이가 없다. 안쪽에서만 열리게 돼 있다."),
+        think("은비는 저 안으로 사라졌다. 누군가 저 안에서 문을 열고, 데려갔다."),
+        clue("drain"),
+      ] },
+      { id: "bed9", label: "차은비의 침대", lines: [
+        n("시트가 반듯하다. 누운 흔적이 거의 없다. 은비는 자지 않았던 거다."),
+        n("베개를 들자 베갯잇 안에서 바스락 소리가 난다. 반으로 접힌 종이."),
+        n("볼펜으로 급히 쓴 글씨. '목소리 = ON? 말끝 올리는 거. 설마 아직 작동하고있어?'"),
+        think("온? 무슨 뜻이지. 작동하고있다니, 뭐가."),
+        clue("eunbi_note"),
+      ] },
+      { id: "testimony", label: "증언 모으기", cond: (s) => has(s, "drain"), lines: [
+        say(10, "불 꺼지고 나서 각자 어디 있었는지 말해 주세요. 거짓말은 지금 하면 다 드러납니다."),
+        go("C4-P5"),
+      ] },
+      { id: "seungho", label: "백승호", lines: [
+        n("승호는 자기 침대에 앉아 안경을 닦고 있다. 손은 떨리지 않는다."),
+        say(5, "다들 저 스피커 말을 믿는 겁니까? 생각들 해 보세요. 저건 우리끼리 싸우게 만들려는 거예요."),
+        say(5, "그리고, 만약에, 정말 만약에 누가 그랬다고 쳐요. 규칙 셋 들었잖아요. 그건 저 목소리가 만든 규칙이에요."),
+        n("부정하는 말이 아니다. 계산하는 말이다."),
+      ] },
+      { id: "sora", label: "진소라", lines: [
+        n("소라는 현의 소매를 붙잡고 있다. 현은 그걸 뿌리치지 않는다."),
+        say(4, "…다음은 누구예요? 저예요? 저일 것 같아요."),
+        choice([
+          { label: "\"아무도 소라 씨 못 건드려요. 내가 옆에 있을게요.\"", eff: (s) => { s.trust[4] += 1; }, lines: [say(4, "…네."), n("소라가 소매를 놓고, 대신 내 옷자락을 잡는다.")] },
+          { label: "\"지금은 증거부터 찾아야 해요.\"", lines: [say(4, "…그렇죠. 죄송해요.")] },
+        ]),
+      ] },
+      { id: "speaker", label: "천장 스피커", lines: [
+        n("렌즈 네 개 중 하나가 샤워실 쪽을 향해 고정돼 있다."),
+        think("보고 있었다. 처음부터 끝까지. 그리고 말리지 않았다."),
+      ] },
+    ],
+    exits: [
+      { id: "next", label: "아침을 맞는다", cond: (s) => on(s, "seungho_pressed"), lines: [go("C4-END")] },
+    ],
+    present: {
+      "timeline@5": [
+        say(7, "불 꺼지고 샤워실에 들어간 사람, 은비 씨 말고 한 명이었어요. 다른 사람들은 다 자리가 확인됐고요."),
+        say(5, "…"),
+        say(5, "그래서요?"),
+        n("승호가 안경을 다시 쓴다."),
+        say(5, "은비 씨가 먼저 저를 불렀어요. 할 말이 있다고. 그 사람이 뭘 알고 있었는지 아세요? 저 목소리가 뭔지 안다고 했어요. 그걸 말하면 다 끝난다고."),
+        say(5, "다 끝난다는 게 무슨 뜻이었겠어요? 우리 전부요."),
+        say(5, "규칙대로 했습니다. 그것뿐이에요."),
+        n("아무도 대꾸하지 못한다. 그는 면제다. 다음 고해에서 아무도 그를 건드릴 수 없다."),
+        flag("seungho_pressed"),
+      ],
+      "eunbi_note@5": [say(5, "그게 뭡니까? 낙서 같은데요."), n("말은 그렇게 하는데, 눈이 쪽지를 놓지 않는다.")],
+      "eunbi_note@10": [say(10, "'온'…? 영어로 쓴 걸 보면 이름 같군요. 기계 이름이든, 사람 이름이든.")],
+      "drain@10": [say(10, "현장 보존이 안 되네요. 물을 틀어 둔 건 씻어 내려고 그런 겁니다. 침착한 놈이에요.")],
+      "drain@5": [say(5, "그건 누구 피인지도 모르잖아요.")],
+      "fire@6": [say(6, "그 얘긴 나중에 해요. 지금은 사람이 죽었잖아요.")],
+    },
+  }),
+]);
+
+scene("C4-P5", [
+  puzzle(Object.assign({}, PZ.P5, { ok: [
+    n("시간표가 채워진다. 빈칸은 한 줄뿐이었다."),
+    think("소등 뒤 20분. 샤워실에 있었던 사람은 백승호."),
+    clue("timeline"),
+    go("C4-HUB"),
+  ] })),
+]);
+
+scene("C4-END", [
+  n("은비의 침대 시트를 누군가 덮어 둔다. 아무도 그 위에 앉지 않는다."),
+  n("승호는 방 한가운데 침대에 누워 눈을 감는다. 그 주위 두 칸이 비어 있다. 아무도 그 곁에 가지 않는다."),
+  say(6, "다들 봤죠? 이제 저 사람 다음 고해 땐 못 건드려요."),
+  say(6, "그러니까 다음엔… 우리 중에 누군가가 나가는 거예요."),
+  fx("static"),
+  cast("배고프시죠."),
+  cast("창고를 열어 드리겠습니다. 물자는 넉넉하지 않습니다. 사이좋게 나누시길."),
+  n("딸깍. 흰 방 왼쪽 벽, 'STORAGE' 문이 열린다."),
+  room("store"),
+  go("C5-01"),
+]);
+
+// ---- 진행 방향 안내: 단서 내밀기를 몰라도 조사 지점으로 이어지게 ----
+(() => {
+  const c3 = SCENES["C3-HUB"].lines[0].cfg;
+  c3.goal = (s) => !on(s, "solved:P4") ? "예비 지목에서 누가 누구를 찍었는지 따져 본다"
+    : !has(s, "fire") ? "강도윤의 멈춘 시계가 무슨 뜻인지 류미정에게 묻는다"
+    : !on(s, "doyun_pressed") ? "강도윤에게 청람빌딩에 대해 묻는다"
+    : "고해 시간을 맞는다";
+  c3.spots.splice(1, 0,
+    { id: "ask6", label: "류미정에게 시계에 대해 묻는다", cond: (s) => on(s, "solved:P4") && !has(s, "fire"), lines: c3.present["doyun_watch@6"] },
+    { id: "ask1", label: "강도윤에게 청람빌딩을 묻는다", cond: (s) => has(s, "fire") && !on(s, "doyun_pressed"), lines: c3.present["fire@1"] });
+  const c4 = SCENES["C4-HUB"].lines[0].cfg;
+  c4.goal = (s) => !has(s, "drain") || !has(s, "eunbi_note") ? "은비가 있던 곳을 살펴본다"
+    : !on(s, "solved:P5") ? "불이 꺼진 뒤 누가 어디 있었는지 맞춰 본다"
+    : !on(s, "seungho_pressed") ? "백승호에게 시간표를 들이민다" : "아침을 맞는다";
+  c4.spots.unshift({ id: "ask5", label: "백승호에게 시간표를 들이민다", cond: (s) => has(s, "timeline") && !on(s, "seungho_pressed"), lines: c4.present["timeline@5"] });
+})();
+
+</script>
+<script>
+// 《열 개의 침대》 5~7장: 창고 · 첫 글자 · 두 번째 고해
+"use strict";
+
+clueDef("ration", "배급 상자", "저울 상자 안의 식량 꾸러미 일곱 개. 살아 있는 사람은 여덟.", { kind: "item" });
+clueDef("toolbox", "잠긴 공구함", "창고 구석의 철제 공구함. 낡은 자물쇠의 열쇠 구멍이 납작하고 길다. 건물 비상구 열쇠 같은 모양이다.");
+clueDef("taeseok_chain", "오태석의 목걸이", "오태석이 셔츠 안에 넣고 다니는 쇠줄. 끝에 무언가 납작한 것이 매달려 있다. 공구함 얘기가 나오자 그걸 움켜쥐었다.");
+clueDef("transcript", "방송 녹취록", "윤재경과 함께 받아 적은 소등 뒤 방송. 첫 글자를 이으면 '거울 뒤'.", { kind: "item" });
+clueDef("article", "찢어진 기사 초안", "류미정 침대 밑의 기사 초안. '비상구는 잠겨 있던 것으로'에 줄이 그어지고 '이상 없던 것으로'로 고쳐져 있다. 기자 이름 류미정.", { kind: "item" });
+clueDef("receipt", "입금 확인증", "미정의 봉투에서 떨어진 은행 입금 확인증. 화재 나흘 뒤, 입금자 (주)브라이트PR. 맨 아래에 깨알 같은 글씨가 있다.", { kind: "item",
+  inspect: { label: "깨알 같은 글씨를 읽는다", gives: "t_payment", text: "눈을 가까이 대고 한 글자씩 읽는다. '고객사: KALYPS 대외협력팀'." } });
+clueDef("sora_card", "진소라의 출입증", "소라 침대 시트 밑에 숨겨진 낡은 출입증. '청람빌딩 9F · 인턴 진소라'. 모서리가 그을려 있다.", { kind: "item" });
+
+// ================= 5장 창고 =================
+PZ.P6 = {
+  id: "P6", type: "jugs", title: "물 나누기",
+  prompt: "8L 물통 하나와 빈 5L 통, 3L 통. 저울 위 8L 통에 정확히 4L만 남기면 상자가 열린다. 물은 버릴 수 없다.",
+  caps: [8, 5, 3], start: [8, 0, 0], target: [4, null, null],
+  hints: [
+    "물을 버릴 수는 없어요. 통 사이로 옮겨 붓기만 할 수 있어요.",
+    "5L 통에 4L를 만들면, 그걸 다시 계산해 볼 수 있어요. 3L 통을 비우는 용도로 쓰세요.",
+    "8→5, 5→3, 3→8, 5→3, 8→5, 5→3, 3→8. 저울 통에 4L가 남아요.",
+  ],
+  wrong: "저울 바늘이 기준선을 지나쳐 덜컹 멈춘다. 상자는 열리지 않는다.",
+};
+
+scene("C5-01", [
+  chapter(5),
+  place("창고"),
+  n("창고는 흰 방보다 좁고 춥다. 벽 세 면이 철제 선반이다. 대부분 비어 있다."),
+  n("가운데 낡은 저울 하나. 그 위에 물이 가득 든 8리터 통과 잠긴 상자. 옆에 빈 통 두 개."),
+  n("상자 뚜껑에 종이가 붙어 있다. '저울 위 통에 정확히 4L.'"),
+  say(5, "물을 저울에 맞추면 열리는 구조네요. 간단합니다."),
+  n("승호가 저울 앞을 차지하고 선다. 아무도 그 옆에 서지 않는다."),
+  say(6, "간단하면 직접 해 보시든가."),
+  say(5, "해도 되죠. 대신 상자 안 건 내가 먼저 봅니다."),
+  say(10, "그건 안 됩니다."),
+  n("재경이 승호와 저울 사이에 끼어든다. 늙은 몸인데, 비켜 줄 기색이 없다."),
+  say(10, "서진 씨가 하세요. 다들 보는 앞에서."),
+  go("C5-HUB"),
+]);
+
+scene("C5-HUB", [
+  hub({
+    id: "c5",
+    rooms: ["white", "shower", "store"],
+    goal: "창고의 저울 상자를 연다",
+    hints: (s) => !on(s, "solved:P6")
+      ? ["저울 상자부터 여세요.", "[이동]으로 창고에 가서 '저울'을 조사하세요.", "'저울'을 조사하면 물 나누기 퍼즐이 열려요."]
+      : !on(s, "c5_shared")
+        ? ["상자 속 식량은 사람 수보다 하나 모자라요.", "흰 방의 '나눠 먹기'를 조사하세요.", "'나눠 먹기' → 누구 몫을 어떻게 할지 고르세요."]
+        : ["창고는 다 둘러봤어요.", "[▸ 밤을 맞는다]를 누르세요.", "[▸ 밤을 맞는다]."],
+    spots: [
+      { id: "scale", room: "store", label: "저울", cond: (s) => !on(s, "solved:P6"), lines: [
+        n("통 세 개. 눈금은 없다. 저울 바늘이 기준선 '4' 위에서 떨고 있다."),
+        go("C5-P6"),
+      ] },
+      { id: "shelf", room: "store", label: "철제 선반", lines: [
+        n("빈 선반 위에 먼지가 고르게 쌓여 있다. 군데군데 네모난 자국만 깨끗하다. 최근에 뭔가를 치운 자리."),
+        n("맨 아래 칸 구석에 생수 두 병. 라벨이 떼어져 있다."),
+        think("필요한 만큼만. 아니, 필요한 것보다 조금 모자라게. 일부러."),
+      ] },
+      { id: "toolbox", room: "store", label: "공구함", lines: [
+        n("구석에 묵직한 철제 공구함이 있다. 자물쇠가 채워져 있다. 오래된 쇠 자물쇠."),
+        n("열쇠 구멍이 납작하고 길다. 흔한 자물쇠 열쇠가 아니다. 건물 비상구 열쇠 같은 모양."),
+        clue("toolbox"),
+        say(3, "…그거, 억지로 열지 마시오. 손 다쳐요."),
+        n("뒤에 서 있던 태석이 셔츠 목깃을 움켜쥔다. 손가락 사이로 쇠줄이 언뜻 보인다."),
+        clue("taeseok_chain"),
+      ] },
+      { id: "share", label: "나눠 먹기", cond: (s) => on(s, "solved:P6") && !on(s, "c5_shared"), lines: [
+        n("흰 방 바닥에 꾸러미 일곱 개를 늘어놓는다. 사람은 여덟."),
+        say(5, "하나 모자라네요. 공평하게 하려면, 가장 먼저 나갈 것 같은 사람이 양보해야겠죠."),
+        say(6, "가장 먼저 나갈 사람이 누군데요?"),
+        say(5, "면제받은 사람은 아니겠죠."),
+        n("승호가 꾸러미 하나를 집어 들고 자기 침대로 간다. 아무도 막지 못한다."),
+        n("그걸 신호로 다른 사람들도 하나씩 집어 든다. 혜리, 태석, 미정, 재경. 아무도 눈을 마주치지 않고 각자 침대로 흩어진다."),
+        n("바닥에 남은 꾸러미는 두 개. 그 앞에 서 있는 건 나와 소라, 그리고 현."),
+        n("셋에 둘."),
+        say(8, "저 괜찮아요. 저 배 별로 안 고파요. 진짜로요."),
+        n("현이 웃으며 손을 젓는다. 꼬르륵 소리가 그 말을 배신한다."),
+        choice([
+          { label: "내 몫은 빼고 소라와 현에게 하나씩 준다", eff: (s) => { s.trust[4] += 1; s.trust[8] += 1; }, lines: [
+            n("꾸러미 하나를 소라에게, 하나를 현에게 쥐여 준다. 내 손에는 아무것도 없다."),
+            say(4, "그럼 서진 씨는요?"),
+            say(7, "아까 물 많이 마셨어요."),
+            n("소라가 한참 나를 보다가, 자기 꾸러미를 뜯어 반을 내 손에 도로 쥐여 준다."),
+            say(4, "같이 먹어요. 셋이서요."),
+            say(8, "…다음엔 제가 살게요. 나가서요. 진짜 맛있는 걸로요."),
+          ] },
+          { label: "두 개를 셋이 똑같이 나눈다", eff: (s) => { s.trust[8] += 1; }, lines: [
+            n("꾸러미 두 개를 뜯어 바닥에 펼친다. 세 몫으로 나눈다. 크래커 몇 조각, 말린 과일 한 줌."),
+            say(8, "아니 저는 괜찮다니까요…"),
+            n("말은 그렇게 하면서 현은 두 손으로 제 몫을 받는다."),
+            n("소라는 말없이 자기 몫을 먹는다. 셋 다 배가 차지 않는다. 그래도 아무도 불평하지 않는다."),
+          ] },
+          { label: "하나를 챙기고 나머지는 둘에게 맡긴다", lines: [
+            n("꾸러미 하나를 집는다. 손이 떨린다. 배가 고파서인지, 부끄러워서인지 모르겠다."),
+            n("남은 하나를 현이 소라 쪽으로 민다. 소라는 그걸 반으로 쪼개 현에게 돌려준다."),
+            n("둘 다 나를 보지 않는다."),
+          ] },
+        ]),
+        flag("c5_shared"),
+      ] },
+      { id: "mijeong", label: "류미정", cond: (s) => on(s, "c5_shared"), lines: [
+        n("미정은 먹지 않고 꾸러미를 손에 쥔 채 나를 본다."),
+        say(6, "한서진 씨라고 했죠? 성이 한씨."),
+        say(7, "그런데요."),
+        say(6, "아뇨. 그냥요. 흔한 성이 아니라서."),
+        n("미정은 그 말만 남기고 돌아선다. 등이 굳어 있다."),
+      ] },
+      { id: "sora", label: "진소라", lines: [
+        say(4, "서진 씨, 혹시… 형제 있어요?"),
+        n("숨이 멎는다."),
+        say(7, "…동생이 있었어요."),
+        say(4, "있었어요?"),
+        say(7, "삼 년 전에."),
+        n("소라의 얼굴이 하얘진다. 무언가 말하려다, 입을 다문다."),
+        say(4, "…미안해요. 괜히 물어봤어요."),
+      ] },
+      { id: "hyeri", label: "문혜리", lines: [
+        n("혜리는 소라의 손에 감긴 붕대를 멀리서 본다."),
+        say(2, "아까는… 미안했어요. 간호사라고 한 거요."),
+        say(2, "점검 일을 했어요. 건물 소방 점검. 체크리스트에 서명하는 일이요."),
+        job(2, "소방 점검원"),
+        n("혜리는 거기서 입을 다문다. 서명만 하는 일이었다는 걸, 그 얼굴이 먼저 말한다."),
+      ] },
+    ],
+    exits: [
+      { id: "night", label: "밤을 맞는다", cond: (s) => on(s, "c5_shared"), lines: [go("C5-END")] },
+    ],
+    present: {
+      "taeseok_chain@3": [say(3, "…이건 내 거요. 손대지 마시오."), n("태석이 뒷걸음질 친다. 무엇을 지키는 사람의 얼굴이다.")],
+      "toolbox@3": [say(3, "모르오. 나는 모르는 거요.")],
+      "toolbox@10": [say(10, "비상구 열쇠 모양이네요. 청람빌딩도 그랬습니다. 경비실에 한 벌, 건물주에게 한 벌.")],
+      "fire@4": [say(4, "…몰라요. 저 그런 데 몰라요."), n("소라의 눈이 젖어 있다.")],
+      "fire@2": [say(2, "그 건물… 점검 서류에 제 서명이 있어요. 그것만 말할게요.")],
+      "eunbi_note@6": [say(6, "온? 처음 듣는데."), n("미정은 쪽지를 두 번 읽는다. 기자들이 메모를 외울 때처럼.")],
+    },
+  }),
+]);
+
+scene("C5-P6", [
+  puzzle(Object.assign({}, PZ.P6, { ok: [
+    n("바늘이 기준선 위에 정확히 멈춘다. 상자 안에서 걸쇠 풀리는 소리가 난다."),
+    n("안에는 식량 꾸러미가 있다. 세어 본다. 일곱 개."),
+    clue("ration"),
+    say(8, "우리… 여덟 명인데요."),
+    fx("static"),
+    cast("물자는 넉넉하지 않다고 말씀드렸습니다."),
+    go("C5-HUB"),
+  ] })),
+]);
+
+scene("C5-END", [
+  n("모두가 조금씩 덜 먹은 채로 침대에 눕는다."),
+  n("소등은 없다. 대신 형광등이 아주 천천히, 숨 쉬듯 어두워졌다 밝아지기를 되풀이한다."),
+  n("잠이 오지 않는다."),
+  fx("static"),
+  cast("거짓을 말한 사람은 고해에서 드러납니다."),
+  n("한밤중의 방송. 그리고 그 순간, 목이 떨린다. 밴드다. 짧게, 짧게, 길게."),
+  think("…방금 그거, 나만 울린 건가?"),
+  n("옆 침대의 현은 목을 만져 보지도 않고 잠들어 있다."),
+  go("C6-01"),
+]);
+
+// ================= 6장 첫 글자 =================
+PZ.P7 = {
+  id: "P7", type: "input", layout: "transcript", title: "방송 녹취록",
+  prompt: "재경과 함께 받아 적은 방송들. 이 안에 숨은 말이 있다. 무엇일까?",
+  lines: [
+    "[어제 낮] 배고프시죠. 창고를 열어 드리겠습니다.",
+    "[01:02] 거짓을 말한 사람은 고해에서 드러납니다.",
+    "[01:40] 울어도 문은 열리지 않습니다.",
+    "[02:14] 뒤를 돌아보지 마십시오.",
+    "[아침] 좋은 아침입니다.",
+  ],
+  answers: ["거울뒤", "거울 뒤", "거울뒤로", "거울 뒤에"],
+  wrong: "그렇게 읽히지 않는다.",
+  hints: ["다섯 줄이 모두 같은 종류의 방송은 아니에요.", "시각이 붙은 세 줄만 골라, 맨 첫 글자를 위에서부터 이어 읽으세요.", "거 · 울 · 뒤 → 거울 뒤."],
+};
+
+scene("C6-01", [
+  chapter(6),
+  place("흰 방"),
+  n("어제부터 방송이 다섯 번 나왔다. 다들 세어 보지 않았지만, 재경은 세었다."),
+  say(10, "적어 뒀습니다. 이상해요. 내용이 아무 의미 없는 말들뿐이에요. 그런데 시간은 정확해요."),
+  n("재경이 수첩을 펼쳐 내민다. 시각과 문장이 칸마다 반듯하다."),
+  say(10, "형사 일 하면서 배운 게 하나 있습니다. 쓸데없는 말을 굳이 하는 놈은, 그 말에 뭔가 숨긴 겁니다."),
+  n("그때 미정이 다가온다. 한 손에 꾸러미 껍질을 구겨 쥐고 있다."),
+  say(6, "한서진 씨. 하나만 물어봐도 돼요?"),
+  say(6, "한서율이랑 무슨 사이예요?"),
+  n("방 안이 조용해진다. 그 이름이 이 방에서 나올 줄은 몰랐다."),
+  choice([
+    { label: "\"동생이에요.\"", lines: [say(7, "…동생이에요."), say(6, "역시.")] },
+    { label: "\"그 이름을 어떻게 알아요?\"", lines: [say(7, "그 이름을 어떻게 알아요?"), say(6, "삼 년 전 청람빌딩. 사망자 한서율, 스물넷. 유족 이름까지는 기사에 안 나갔지만요."), say(7, "…동생이에요.")] },
+  ]),
+  n("누군가 숨을 크게 들이쉰다. 소라다. 소라가 입을 막고 있다."),
+  n("태석이 고개를 숙인다. 혜리가 시선을 피한다. 승호는 안경 너머로 나를 처음 제대로 쳐다본다."),
+  say(8, "…잠깐만요. 그럼 다들 그 불이랑 관계가 있는 거예요? 다요?"),
+  say(8, "저는요? 저는 그날 거기 배달 갔던 것밖에 없는데."),
+  say(10, "…그날 처음 신고한 사람이 배달 기사였습니다. 2시 14분."),
+  n("현이 멍하니 입을 벌린다."),
+  say(6, "다들 같은 밤에 묶여 있는 거네요. 그 동생분 하나 때문에."),
+  say(7, "동생 '때문에'가 아니에요."),
+  n("말이 생각보다 차갑게 나온다. 미정이 한 발 물러선다."),
+  go("C6-HUB"),
+]);
+
+scene("C6-HUB", [
+  hub({
+    id: "c6",
+    rooms: ["white", "shower", "store"],
+    goal: "밤사이 방송에 숨은 뜻을 찾는다",
+    hints: (s) => !on(s, "solved:P7")
+      ? ["재경의 수첩에 적힌 방송이 수상해요.", "'재경의 녹취록'을 조사하세요.", "'재경의 녹취록' → 첫 글자 퍼즐."]
+      : ["거울 뒤를 봐야 할 것 같아요.", "흰 방의 '벽면 거울'을 다시 살펴보세요.", "'벽면 거울' → 그다음 [▸ 거울을 두드려 본다]."],
+    spots: [
+      { id: "transcript", label: "재경의 녹취록", lines: [go("C6-P7")] },
+      { id: "sora", label: "진소라", lines: [
+        n("소라는 벽 쪽으로 돌아누워 있다. 어깨가 떨린다."),
+        when((s) => s.trust[4] >= 2,
+          say(4, "서진 씨… 나중에, 꼭 할 말이 있어요."),
+          say(4, "지금은 못 하겠어요. 말하면 서진 씨가 저를 안 볼 것 같아서."),
+          choice([
+            { label: "\"언제든 들을게요.\"", eff: (s) => { s.trust[4] += 1; }, lines: [say(4, "…네."), n("소라가 아주 조금 고개를 돌린다.")] },
+            { label: "\"지금 말해요.\"", lines: [n("소라는 대답하지 않는다. 다시 벽을 본다.")] },
+          ])),
+        when((s) => s.trust[4] < 2, n("말을 걸어 보지만, 소라는 대답하지 않는다.")),
+      ] },
+      { id: "band", label: "목 밴드", lines: [
+        n("거울에 목을 비춰 본다. 밴드 화면의 07. 다른 사람들의 밴드와 똑같아 보인다."),
+        n("하지만 방송이 나올 때마다, 내 것만 짧게 짧게 길게 떨린다. 꼭 누군가 목덜미를 손가락으로 두드리는 것처럼."),
+        think("짧게, 짧게, 길게. 서율이 어릴 때 방문을 두드리던 박자가 이랬다."),
+        think("…아니다. 지금 내가 이상해지고 있는 거다."),
+      ] },
+      { id: "seungho", label: "백승호", lines: [
+        say(5, "동생분 일은 유감입니다."),
+        n("유감이라는 말이 너무 매끄럽다. 연습한 말처럼."),
+        say(5, "그런데 그건 사고였어요. 공식적으로요."),
+        say(7, "공식적으로요?"),
+        say(5, "…그냥 그렇다는 겁니다."),
+      ] },
+      { id: "mijeong", label: "류미정", lines: [
+        say(6, "아까는 미안해요. 말이 헛나왔어요."),
+        say(6, "그 불, 나도 기억해요. 그때 기사들 다 봤거든요."),
+        think("기사를 봤다는 사람치고는 너무 자세히 안다. 신고 시각까지 외우고 있었다. 기사를 읽은 사람이 아니라, 쓴 사람처럼."),
+      ] },
+      { id: "mirror2", label: "벽면 거울", cond: (s) => on(s, "solved:P7"), lines: [
+        n("거울 앞에 선다. 열 명이 있던 자리에 이제 여덟 명이 비친다."),
+        n("거울 모서리를 손바닥으로 훑는다. 아래쪽 이음새에서 미지근한 바람이 새어 나온다."),
+        think("뒤에 공간이 있다. 그리고 뭔가가 열을 내고 있다."),
+        flag("mirror_checked"),
+      ] },
+    ],
+    exits: [
+      { id: "knock", label: "거울을 두드려 본다", cond: (s) => on(s, "mirror_checked"), lines: [go("C6-END")] },
+    ],
+    present: {
+      "transcript@10": [say(10, "거울 뒤라. …저 거울, 처음부터 마음에 안 들었습니다.")],
+      "transcript@6": [say(6, "말장난이네. 근데 누구한테 하는 말장난일까.")],
+      "eunbi_note@10": [say(10, "은비 씨는 그 '온'이 뭔지 알았던 겁니다. 그래서…"), n("재경은 말을 끝맺지 않는다.")],
+      "fire@8": [say(8, "제가 신고했어요. 그날. 연기가 너무 많아서… 근데 그게 다예요. 저 진짜 그게 다예요.")],
+    },
+  }),
+]);
+
+scene("C6-P7", [
+  puzzle(Object.assign({}, PZ.P7, { ok: [
+    n("첫 글자를 이어 소리 내 읽는다."),
+    n("거. 울. 뒤."),
+    clue("transcript"),
+    say(10, "…허."),
+    fx("static"),
+    cast("진실은 가까운 곳에 있습니다."),
+    cast("아무도 다치지 않게, 천천히 오십시오."),
+    fx("static"),
+    n("방송이 끝났다. 그런데 이번 방송은 이상하다. 다치지 않게, 라니. 이 목소리가 처음으로 걱정 같은 걸 했다."),
+    n("목의 밴드가 짧게, 짧게, 길게 떨린다."),
+    go("C6-HUB"),
+  ] })),
+]);
+
+scene("C6-END", [
+  n("거울을 주먹으로 두드린다. 텅, 텅. 소리가 울린다. 속이 비어 있다."),
+  say(5, "그거 깨면 규칙 위반일 수도 있습니다."),
+  say(10, "규칙에 거울 얘기는 없었어요."),
+  n("재경이 침대 프레임에서 쇠막대를 뜯어낸다. 그런데 막대를 들어 올리는 순간, 스피커가 울린다."),
+  fx("static"),
+  cast("두 번째 고해 시간입니다."),
+  cast("거울은… 그다음에 보셔도 됩니다."),
+  n("재경이 막대를 내린다. 누구도 웃지 않는다. 저 목소리는 우리가 무엇을 하려는지 알고 있다."),
+  go("C7-01"),
+]);
+
+// 숨은 단서: 방송 첫 글자 (6장 방송 뒤에 따로 조사)
+// C6-HUB 에 조사 지점으로 추가
+SCENES["C6-HUB"].lines[0].cfg.spots.push({ id: "acrostic", room: "shower", label: "세면대", cond: (s) => on(s, "solved:P7"), lines: [
+  n("세면대에 찬물을 받아 얼굴을 씻는다. 고개를 들자 거울 속 내 얼굴 뒤로, 아까 그 방송이 다시 울리는 것 같다."),
+  n("두 문장이었다."),
+  n("'진실은 가까운 곳에 있습니다.' '아무도 다치지 않게, 천천히 오십시오.'"),
+  n("이번에도 첫 글자를 이어 본다. 습관처럼."),
+  n("진. 아."),
+  think("진아."),
+  think("나를 그렇게 부른 사람은 세상에 한 명뿐이었다."),
+  fx("shake"),
+  clue("s_acrostic"),
+] });
+
+// ================= 7장 두 번째 고해 =================
+PZ.P8 = {
+  id: "P8", type: "order", title: "찢어진 기사",
+  prompt: "미정의 침대 밑에서 나온 기사 초안 조각. 두 조각씩 눌러 자리를 바꿔 순서를 맞추세요.",
+  pieces: [
+    { id: "a", text: "[단독] 청람빌딩 9층 화재," },
+    { id: "b", text: "현장을 확인한 결과 9층 비상구는" },
+    { id: "c", text: "~~잠겨 있던~~ 이상 없던 것으로" },
+    { id: "d", text: "확인됐다. 경찰은 이번 화재를" },
+    { id: "e", text: "전기 누전에 의한 단순 사고로 보고 있다." },
+    { id: "f", text: "— 류미정 기자" },
+  ],
+  shuffle: ["d", "f", "b", "e", "a", "c"],
+  answer: ["a", "b", "c", "d", "e", "f"],
+  wrong: "문장이 이어지지 않는다.",
+  hints: ["제목 조각이 맨 앞, 기자 이름이 맨 끝이에요.", "'비상구는' 다음에 비상구의 상태가 와요. '확인됐다'는 그 뒤예요.", "제목 → 비상구는 → 잠겨 있던/이상 없던 → 확인됐다 → 단순 사고로 → 기자 이름."],
+};
+
+scene("C7-01", [
+  chapter(7),
+  place("흰 방"),
+  fx("static"),
+  cast("고해 전에, 각자의 침대 밑을 다시 보시길 권합니다."),
+  cast("첫날 받으신 것을 아직 꺼내 보지 않은 분이 계십니다."),
+  n("모두의 시선이 미정에게 쏠린다. 미정만 첫날 침대 밑을 들여다보지 않았다. 다들 그걸 기억하고 있었다."),
+  say(6, "…뭘 봐요."),
+  n("현이 먼저 움직인다. 미정의 침대 밑으로 손을 뻗어 봉투 하나를 꺼낸다. 안에서 찢어진 종이 조각이 쏟아진다."),
+  say(6, "그거 내 거예요. 내놔요."),
+  say(10, "여기서 '내 거'는 없습니다. 다 같이 봅시다."),
+  go("C7-HUB"),
+]);
+
+scene("C7-HUB", [
+  hub({
+    id: "c7",
+    rooms: ["white", "shower", "store"],
+    goal: "두 번째 고해 전에, 누가 거짓을 말하는지 밝힌다",
+    hints: (s) => !on(s, "solved:P8")
+      ? ["미정의 침대 밑에서 나온 조각부터 맞춰 보세요.", "'종이 조각'을 조사하세요.", "'종이 조각' → 기사 순서 맞추기."]
+      : !on(s, "mijeong_pressed")
+        ? ["이 기사를 쓴 사람에게 보여 줄 차례예요.", "류미정에게 「찢어진 기사 초안」을 내미세요.", "[가방] → 「찢어진 기사 초안」 → 류미정."]
+        : ["고해에서는 거짓을 증명할 수 있는 사람을 지목해야 해요.", "증거가 손에 있는 사람이요. 미정만은 아닐 수도 있어요.", "류미정을 지목하면 안전해요. (소라의 출입증을 찾았다면 소라의 거짓도 증명할 수 있어요.)"],
+    spots: [
+      { id: "pieces", label: "종이 조각", cond: (s) => !on(s, "solved:P8"), lines: [go("C7-P8")] },
+      { id: "receipt", label: "봉투 안쪽", cond: (s) => on(s, "solved:P8"), lines: [
+        n("빈 봉투를 뒤집어 털자 작은 종이 하나가 더 떨어진다. 은행 입금 확인증이다. 날짜는 화재 나흘 뒤."),
+        n("'입금자: (주)브라이트PR'. 금액이 꽤 크다. 맨 아래에 깨알 같은 글씨가 더 있지만, 지금은 읽히지 않는다."),
+        think("기사를 고친 대가."),
+        clue("receipt"),
+      ] },
+      { id: "bed4", label: "진소라의 침대", lines: [
+        n("소라가 화장실에 간 사이, 소라의 침대 시트가 한쪽으로 들려 있는 게 보인다."),
+        n("들여다볼까. 남의 침대다. 첫날 진행자는 남의 침대에 손대지 말라고 했다."),
+        choice([
+          { label: "시트 밑을 들여다본다", lines: [
+            n("시트 밑에 낡은 출입증 하나. 끈이 반쯤 녹아 있다."),
+            n("'청람빌딩 9F · 인턴 진소라'."),
+            think("9층. 서율의 회사가 있던 층이다."),
+            think("소라는 청람빌딩을 처음 들어 본다고 했다."),
+            clue("sora_card"),
+            trust(4, -1),
+          ] },
+          { label: "그만둔다", lines: [n("시트를 원래대로 덮어 둔다. 모르는 채로 두는 것도 선택이다.")] },
+        ]),
+      ] },
+      { id: "hyeri", label: "문혜리", lines: [
+        say(2, "미정 씨가 나가면… 다음은 누굴까요."),
+        say(2, "저도 거짓말했잖아요. 다들 알잖아요. 서명만 했다는 거."),
+        say(7, "그건 아까 다 말했잖아요. 지금 숨기는 게 아니잖아요."),
+        say(2, "…그렇네요. 그렇게 생각하면 되는 거네요."),
+      ] },
+      { id: "taeseok", label: "오태석", lines: [
+        n("태석은 목깃을 쥐고 앉아 있다. 쇠줄이 손가락에 감겨 있다."),
+        say(3, "고해에서 나를 찍겠소?"),
+        say(3, "…찍어도 되오. 나는 거짓말을 많이 했소."),
+        say(3, "그래도 이 고해는 아니오. 이번 고해는 저 사람 이야기요."),
+        n("태석이 미정을 본다."),
+      ] },
+    ],
+    exits: [
+      { id: "confess", label: "고해 시간을 맞는다", cond: (s) => on(s, "mijeong_pressed"), lines: [go("C7-VOTE")] },
+    ],
+    present: {
+      "article@6": [
+        say(7, "비상구는 잠겨 있었다고 썼다가, 고쳤네요. 이상 없었다고."),
+        say(6, "…그건 초안이에요. 확인이 덜 된 상태였다고요."),
+        say(10, "현장 사진에 비상구 체인이 찍혀 있었습니다. 내가 그 사건 맡았어요. 처음 이틀은요."),
+        n("미정의 얼굴에서 핏기가 빠진다."),
+        job(6, "기자"),
+        say(6, "…데스크가 고치라고 했어요. 나는 고치기 싫었어요. 근데 그 주에 돈이 들어왔고, 우리 애 수술비가 있었고…"),
+        say(6, "그 기사 하나로 사람이 살아나는 것도 아니잖아요. 이미 죽은 사람이었잖아요."),
+        n("그 말이 나를 향해 날아온다. 피하지 못한다."),
+        flag("mijeong_pressed"),
+      ],
+      "receipt@6": [say(6, "그 돈 어디서 왔는지 나도 몰라요. 대행사라는 데서 보냈어요. 이름은… 기억 안 나요."), n("거짓말이다. 이름을 기억 못 하는 기자는 없다.")],
+      "sora_card@4": [
+        say(4, "…"),
+        say(4, "그거 어디서 났어요?"),
+        say(4, "맞아요. 저 거기 있었어요. 서율 씨랑 같은 팀이었어요. 인턴이었어요."),
+        job(4, "청람빌딩 9층 인턴"),
+        say(4, "그날 밤에… 아니요, 지금은 못 하겠어요. 제발요."),
+        n("소라가 출입증을 낚아채듯 가져간다. 그리고 가슴에 꼭 끌어안는다."),
+        lose("sora_card"),
+      ],
+      "fire@6": [say(6, "그 기사 봤다니까요.")],
+    },
+  }),
+]);
+
+scene("C7-P8", [
+  puzzle(Object.assign({}, PZ.P8, { ok: [
+    n("조각이 맞춰진다. 기사 제목. 비상구. 그리고 줄이 그어진 한 구절."),
+    n("'잠겨 있던'에 줄이 그어져 있다. 그 옆에 다른 펜으로 '이상 없던'."),
+    n("끝에 기자 이름. 류미정."),
+    clue("article"),
+    say(8, "이거… 이 사람이 쓴 거예요? 주부라면서요."),
+    go("C7-HUB"),
+  ] })),
+]);
+
+scene("C7-VOTE", [
+  fx("static"),
+  cast("두 번째 고해 시간입니다."),
+  cast("5번 참가자는 이번 고해에서 면제됩니다."),
+  n("승호가 침대에 비스듬히 기대 팔짱을 낀다. 아무도 그를 보지 않으려 애쓴다."),
+  confession("고해 시간입니다. 지금도 숨기고 있는 거짓을, 증명할 수 있는 사람을 지목하십시오.", (s) => (has(s, "sora_card") ? [6, 4] : [6]), (b) => (b === 6 ? "C7-R6" : "C7-R4"), [5]),
+]);
+
+scene("C7-R6", [
+  n("류미정을 가리킨다. 현이, 재경이, 혜리가 같은 곳을 가리킨다."),
+  n("태석은 끝까지 손을 들지 않는다. 그러다 아주 천천히 같은 쪽을 가리킨다."),
+  fx("static"),
+  cast("증거를 확인했습니다. 찢어진 기사 초안."),
+  cast("6번 류미정. 거짓이 증명되었습니다."),
+  cast("돈을 받고, 잠겨 있던 문을 이상 없던 문으로 바꿔 쓴 사람."),
+  say(6, "나만 그런 거 아니잖아요! 다들 똑같잖아! 저 사람도, 저 사람도…!"),
+  n("미정이 손가락으로 방 안을 하나하나 찌른다. 그리고 마지막에 나를 가리킨다."),
+  say(6, "당신은요? 그날 밤 당신은 뭐 했는데요? 동생이 불 속에 있을 때!"),
+  n("대답하지 못한다. 대답할 말이 없다."),
+  n("미정이 문 앞에서 멈춘다. 손이 저절로 목으로 올라간다. 도윤이 어떻게 숨을 못 쉬었는지, 모두가 기억하고 있다."),
+  n("미정은 목을 감싼 채, 스스로 한 걸음을 내딛는다. 문이 열린다."),
+  n("닫힌다."),
+  pause(1000),
+  elim(6, "vote"),
+  fx("flash"),
+  n("06이 붉게 꺼진다."),
+  go("C7-AFTER"),
+]);
+
+scene("C7-R4", [
+  n("진소라를 가리킨다."),
+  n("소라가 나를 본다. 이해하지 못하는 얼굴로. 그리고, 이해하는 얼굴로."),
+  fx("static"),
+  cast("증거를 확인했습니다. 모서리가 그을린 출입증."),
+  cast("4번 진소라. 거짓이 증명되었습니다."),
+  job(4, "청람빌딩 9층 인턴"),
+  cast("그날 밤 9층에 있었던 사람. 연기가 차오를 때 혼자 화물 엘리베이터로 달아난 사람."),
+  say(4, "…맞아요."),
+  say(4, "서율 씨가 문 좀 같이 열어 보자고 했어요. 비상구가 안 열린다고. 근데 저, 무서워서, 그냥 반대쪽으로 뛰었어요. 화물 엘리베이터 쪽으로요."),
+  say(4, "뒤에서 서율 씨가 저를 불렀어요. 한 번. 그다음엔… 안 불렀어요."),
+  say(4, "미안해요, 서진 씨. 진짜 미안해요."),
+  n("소라가 스스로 문 앞으로 걸어간다. 아무도 그를 붙잡지 않는다. 나도."),
+  n("문이 닫힌다."),
+  pause(1000),
+  elim(4, "vote"),
+  fx("flash"),
+  n("04가 붉게 꺼진다."),
+  n("류미정은 눈을 감고 있다. 살았다는 걸 믿지 못하는 얼굴이다."),
+  go("C7-AFTER"),
+]);
+
+scene("C7-AFTER", [
+  n("집계판에 표가 하나씩 뜬다. 02, 03, 08, 10…"),
+  n("목덜미가 근질거린다."),
+  choice([
+    { label: "숨을 고른다", lines: [n("눈을 감고 숨을 길게 내쉰다. 아직 살아 있다. 그거면 됐다.")] },
+    { label: "목을 만져 본다", lines: [
+      n("밴드에 손가락을 댄다. 떨린다. 짧게, 짧게, 길게."),
+      n("그 순간 집계판에 마지막 숫자가 뜬다. 07. 내 표다. 다른 표는 거의 동시에 떴는데, 내 것만 1초 가까이 늦었다."),
+      think("누군가 내 표만 따로 확인하고 있다. 내 밴드만 따로 두드리고 있다."),
+      think("왜 나만."),
+      clue("s_band7"),
+    ] },
+  ]),
+  fx("static"),
+  cast("두 번째 고해를 마칩니다."),
+  cast("이제 거울을 보셔도 됩니다."),
+  go("C8-01"),
+]);
+
+(() => {
+  const c7 = SCENES["C7-HUB"].lines[0].cfg;
+  c7.goal = (s) => !on(s, "solved:P8") ? "미정의 침대 밑에서 나온 종이 조각을 맞춘다"
+    : !on(s, "mijeong_pressed") ? "류미정에게 기사 초안을 들이민다" : "고해 시간을 맞는다";
+  c7.spots.unshift({ id: "ask6", label: "류미정에게 기사 초안을 들이민다", cond: (s) => has(s, "article") && !on(s, "mijeong_pressed"), lines: c7.present["article@6"] });
+})();
+
+</script>
+<script>
+// 《열 개의 침대》 8~10장: 거울 뒤 · 열쇠 · 세 번째 고해
+"use strict";
+
+clueDef("band_door", "7번에만 열린 문", "기계실 문의 밴드 판독기. 다른 사람이 목의 밴드를 대면 빨간불, 내 07을 대자 초록불이 켜졌다.");
+clueDef("exit_door", "EXIT 문", "기계실 끝의 철문. 'EXIT'라고 적혀 있고, 납작하고 긴 열쇠 구멍이 있다.");
+clueDef("key", "비상구 열쇠", "오태석이 삼 년 동안 목에 걸고 다닌 열쇠. 청람빌딩 9층 비상구 열쇠다.", { kind: "item" });
+clueDef("memo", "공구함 메모", "공구함 바닥에 붙어 있던 메모. 'wlsdk aldksgo'. 한글 자판으로 읽으면 '진아 미안해'.", { kind: "item" });
+clueDef("close_order", "수사 종결 지시서", "재경의 수첩 표지 안쪽에 있던 종이. '청람빌딩 건, 금주 내 종결 처리 바람.' 서명은 없다.", { kind: "item",
+  inspect: { label: "뒷면을 본다", gives: "t_logo", text: "종이를 뒤집는다. 구석에 희미하게 찍힌 로고. 파도 모양 곡선 아래 'KALYPS'." } });
+clueDef("seungho_phone", "백승호의 휴대폰", "승호 주머니에서 떨어진 휴대폰. 신호는 없다. 삼 년 전 메시지 하나가 고정돼 있다. '오늘 밤엔 경보기를 꺼 두세요.'", { kind: "item",
+  inspect: { label: "보낸 사람을 확인한다", gives: "t_message", text: "메시지를 길게 눌러 발신자 정보를 연다. 'KALYPS 대외협력'." } });
+clueDef("alarm_log", "경보 해제 기록", "기계실 프린터에서 나온 기록. '청람빌딩 9F 화재경보 수신기 · 01:52 수동 해제 · 관리자 BSH · 9F 서버실 콘솔'.");
+clueDef("backup_note", "백업 서버 딱지", "기계실 서버에 붙은 딱지. '9F 서버실 백업본 · 원본은 화재 다음 날 삭제됨 · 삭제 계정 BSH'.");
+
+// ================= 8장 거울 뒤 =================
+PZ.P9 = {
+  id: "P9", type: "wires", title: "거울 뒤 배선",
+  prompt: "색이 바랜 전선 네 가닥과 단자 네 개. 배전판 스티커대로 이으세요.",
+  left: [{ id: "r", label: "바랜 빨강" }, { id: "y", label: "바랜 노랑" }, { id: "b", label: "바랜 파랑" }, { id: "g", label: "바랜 초록" }],
+  right: [{ id: "1", label: "단자 1" }, { id: "2", label: "단자 2" }, { id: "3", label: "단자 3" }, { id: "4", label: "단자 4" }],
+  rules: [
+    "빨강은 홀수 번호.",
+    "초록은 빨강 바로 다음 번호.",
+    "파랑은 가장 작은 번호.",
+    "노랑은 남는 자리.",
+  ],
+  answer: { r: "3", y: "2", b: "1", g: "4" },
+  wrong: "불꽃이 튀고 차단기가 내려간다. 다시 올리고 해 보자.",
+  hints: ["바로 자리가 정해지는 전선부터 이으세요.", "파랑이 1번이니 빨강은 3번일 수밖에 없어요. 초록은 그다음.", "빨강-3, 노랑-2, 파랑-1, 초록-4."],
+};
+
+scene("C8-01", [
+  chapter(8),
+  place("흰 방"),
+  n("재경이 쇠막대를 거울 이음새에 끼운다. 몇 번 비틀자 거울 한 판이 통째로 들린다. 깨지지도 않는다."),
+  n("뒤에는 어른 한 명이 겨우 지나갈 좁은 통로. 미지근한 바람. 기계 냄새."),
+  say(8, "와… 진짜 뒤에 뭐가 있었네."),
+  n("통로 쪽 벽에 작은 의자 하나가 놓여 있다. 거울 쪽을 향해. 앞에는 열 개의 침대가 비쳐 보이는 유리."),
+  think("누군가 여기 앉아서 우리를 봤다. 아니면, 앉아서 보는 척하게 의자를 둔 거거나."),
+  n("통로 끝에 배전판이 있다. 전선 몇 가닥이 단자에서 빠져 늘어져 있다. 그 너머로 철문 하나."),
+  go("C8-HUB"),
+]);
+
+scene("C8-HUB", [
+  hub({
+    id: "c8",
+    rooms: ["white", "shower", "store"],
+    goal: "거울 뒤 통로 끝의 철문을 연다",
+    hints: (s) => !on(s, "solved:P9")
+      ? ["통로 끝의 철문은 전원이 없어요.", "'배전판'을 조사해 전선을 이으세요.", "'배전판' → 선 잇기 퍼즐."]
+      : !has(s, "band_door")
+        ? ["전원이 들어왔어요. 철문 옆을 보세요.", "'철문 판독기'를 조사하세요.", "'철문 판독기'를 조사하면 다음으로 넘어가요."]
+        : ["문이 열렸어요.", "[▸ 기계실로 들어간다]를 누르세요.", "[▸ 기계실로 들어간다]."],
+    spots: [
+      { id: "panel", label: "배전판", cond: (s) => !on(s, "solved:P9"), lines: [
+        n("배전판 덮개 안쪽에 반쯤 벗겨진 스티커. 글씨가 겨우 읽힌다."),
+        go("C8-P9"),
+      ] },
+      { id: "chair", label: "통로의 의자", lines: [
+        n("의자에 먼지가 없다. 앉은 흔적도 없다. 등받이에 작은 카메라가 붙어 있다. 렌즈가 거울을 향해 있다."),
+        think("의자는 사람용이 아니다. 저 카메라 받침대다."),
+      ] },
+      { id: "reader", label: "철문 판독기", cond: (s) => on(s, "solved:P9"), lines: [
+        n("철문 옆, 목 높이에 검은 판독기가 붙어 있다. 전원이 들어와 빨간불이 켜져 있다."),
+        say(5, "밴드를 대라는 거네요."),
+        n("승호가 먼저 판독기에 목을 기울여 댄다. 삑. 빨간불."),
+        n((s) => (alive(s, 4) ? "재경, 현, 혜리, 태석, 소라." : "재경, 현, 혜리, 태석, 미정.") + " 차례로. 삑. 삑. 삑. 삑. 삑. 모두 빨간불."),
+        say(5, "…한서진 씨. 해 보세요."),
+        n("판독기에 목을 댄다. 차가운 판이 밴드 화면에 닿는다."),
+        fx("flash"),
+        n("초록불."),
+        n("철문 안쪽에서 무언가 무겁게 풀리는 소리. 모두가 나를 본다."),
+        clue("band_door"),
+        say(5, "이거 봐. 이 사람만 열려. 처음부터 저쪽이랑 한편이었던 거 아니에요?"),
+        say(8, "말 이상하게 하지 마요. 그럼 서진 씨가 왜 여기 갇혀 있는데요?"),
+        say(5, "감시하려고요. 우리 사이에서."),
+        n("목이 바싹 마른다. 아니라고 말하고 싶은데, 나도 모른다. 왜 내 밴드에만 열리는지."),
+        when((s) => alive(s, 4), say(4, "서진 씨 아니에요. 서진 씨는… 아니에요."), n("소라가 내 앞을 반쯤 가로막아 선다.")),
+        when((s) => alive(s, 6), say(6, "어느 쪽이든, 문은 열렸잖아요. 들어가 보면 알겠죠.")),
+      ] },
+    ],
+    exits: [
+      { id: "enter", label: "기계실로 들어간다", cond: (s) => has(s, "band_door"), lines: [go("C8-MACHINE")] },
+    ],
+    present: {
+      "band_door@5": [say(5, "설명해 보세요. 왜 당신 것만 열리는지.")],
+      "band_door@10": [say(10, "형사 생활 이십 년에 이런 건 처음입니다. 근데 서진 씨 얼굴 보면, 서진 씨도 모르는 거예요.")],
+      "transcript@10": [say(10, "거울 뒤. 맞았네요.")],
+    },
+  }),
+]);
+
+scene("C8-P9", [
+  puzzle(Object.assign({}, PZ.P9, { ok: [
+    n("마지막 전선을 단자에 끼우자 통로의 비상등이 켜진다. 웅, 하고 어딘가에서 큰 기계가 돌아가기 시작한다."),
+    go("C8-HUB"),
+  ] })),
+]);
+
+scene("C8-MACHINE", [
+  room("machine"),
+  place("기계실"),
+  n("기계실은 춥다. 천장까지 닿는 검은 캐비닛들이 줄지어 서 있고, 작은 불빛 수백 개가 깜박인다."),
+  n("팬 돌아가는 소리가 숨소리 같다. 거대한 무언가가 잠들어 있는 것처럼."),
+  say(8, "이게 다 컴퓨터예요? 서버 같은 건가?"),
+  say(5, "…서버 맞습니다. 이 정도면 꽤 큰 걸 돌리는 거예요."),
+  n("승호가 캐비닛에 손을 대려다 멈춘다. 손이 처음으로 떨린다."),
+  n("기계실 안쪽 끝에는 문이 두 개다. 하나는 'EXIT'라고 쓰인 철문, 열쇠 구멍이 있다. 다른 하나는 아무 표시 없는 매끈한 문. 손잡이도, 구멍도 없다. 문 옆에 작은 화면 하나."),
+  clue("exit_door"),
+  say(3, "…저 구멍."),
+  n("태석이 목깃을 움켜쥔다."),
+  go("C8-HUB2"),
+]);
+
+scene("C8-HUB2", [
+  hub({
+    id: "c8b",
+    rooms: ["white", "shower", "store", "machine"],
+    goal: "기계실을 살펴본다",
+    hints: ["기계실의 두 문과 캐비닛을 살펴보세요.", "'매끈한 문', '캐비닛'을 조사하세요.", "둘 다 보고 나면 [▸ 잠시 쉰다]가 생겨요."],
+    spots: [
+      { id: "smooth", room: "machine", label: "매끈한 문", lines: [
+        n("매끈한 문 옆 화면에 글자가 떠 있다. 'CONTROL'. 그 아래 깜박이는 커서."),
+        n("화면을 누르자 문장이 뜬다. '보안 질문을 시작하려면 열쇠가 필요합니다.'"),
+        think("열쇠. 저 EXIT 문 열쇠와 같은 걸까."),
+        flag("saw_control"),
+      ] },
+      { id: "cabinet", room: "machine", label: "캐비닛", lines: [
+        n("캐비닛마다 작은 명판이 붙어 있다. 대부분 숫자뿐이다. 그런데 맨 끝 하나에만 손글씨 스티커."),
+        n("'ON — 건드리지 말 것 :)'"),
+        think("이 웃는 얼굴. 서율이 노트북에 붙이고 다니던 스티커랑 똑같이 생겼다."),
+        think("…ON. 은비 쪽지의 그 ON."),
+        flag("saw_cabinet"),
+      ] },
+      { id: "wiring", room: "shower", label: "환풍구", cond: (s) => on(s, "saw_cabinet"), lines: [
+        n("환풍구 철망 틈으로 굵은 전선 다발이 보인다. 거울 뒤에서 나와 벽 속을 타고 기계실 쪽으로 이어진다."),
+        n("기계실로 돌아가 천장을 따라가 보면 캐비닛을 지나, 'CONTROL' 문 위의 구멍으로 빨려 들어간다. 흰 방의 카메라 선, 스피커 선, 그리고 밴드 판독기 선까지 전부."),
+        think("우리를 보고, 우리에게 말하고, 우리 목을 두드리는 모든 게 저 문 뒤로 모인다."),
+        clue("s_wiring"),
+      ] },
+      { id: "exit", room: "machine", label: "EXIT 문", lines: [
+        n("철문을 두드린다. 묵직하다. 열쇠 구멍은 납작하고 길다. 창고 공구함 자물쇠와 같은 모양."),
+        say(5, "열쇠만 있으면 나갈 수 있는 거네요."),
+        n("승호의 시선이 태석의 목깃으로 간다."),
+      ] },
+    ],
+    exits: [
+      { id: "rest", label: "잠시 쉰다", cond: (s) => on(s, "saw_control") && on(s, "saw_cabinet"), lines: [go("C8-END")] },
+    ],
+    present: {
+      "eunbi_note@5": [say(5, "…ON 같은 건 몰라요."), n("승호가 캐비닛 쪽을 보지 않으려 애쓴다.")],
+      "taeseok_chain@3": [say(3, "안 되오. 이건 안 되오.")],
+      "exit_door@3": [say(3, "그 문은… 그 문은 안 열어 봤으면 좋겠소.")],
+    },
+  }),
+]);
+
+scene("C8-END", [
+  n("다들 기계실 바닥에 기대앉는다. 흰 방보다 추운데도 아무도 돌아가려 하지 않는다. 문이 많은 곳에 있고 싶은 거다."),
+  fx("static"),
+  cast("거울 뒤를 보셨군요."),
+  cast("자, 그럼 정리해 볼까요."),
+  n("그 말에 이번엔 나만 고개를 드는 게 아니다. 승호도 든다. 얼굴이 하얗게 질려 있다."),
+  cast("기계실 끝의 문은 진짜 출구입니다. 열쇠는… 여러분 중 누군가가 갖고 있습니다."),
+  cast("한 번 열리면, 오래 열려 있지는 않을 겁니다."),
+  go("C9-01"),
+]);
+
+// ================= 9장 열쇠 =================
+PZ.P10 = {
+  id: "P10", type: "input", layout: "transcript", title: "한영 메모",
+  prompt: "공구함 바닥에 붙어 있던 메모. 무슨 뜻일까?",
+  lines: ["wlsdk aldksgo"],
+  answers: ["진아 미안해"], qwerty: true,
+  wrong: "그렇게 읽히지 않는다.",
+  hints: [
+    "영어 단어가 아니에요. 누군가 키보드로 급하게 친 글자예요.",
+    "한/영 키를 누르는 걸 깜박하고 한글을 치면 이런 글자가 나와요. 자판에서 w 자리에는 무엇이 있었나요?",
+    "w=ㅈ l=ㅣ s=ㄴ → 진, d=ㅇ k=ㅏ → 아. 답은 '진아 미안해'.",
+  ],
+};
+
+scene("C9-01", [
+  chapter(9),
+  place("기계실"),
+  n("얼마나 지났을까. 기계 소리에 귀가 먹먹하다."),
+  n("눈을 뜨자 승호가 태석 앞에 서 있다."),
+  say(5, "아저씨. 그 목에 건 거, 열쇠죠?"),
+  say(3, "…"),
+  say(5, "이상하다 했어요. 처음부터 셔츠 목깃을 쥐고 다니길래. 청람빌딩 경비원이었죠? 비상구 열쇠 갖고 있던."),
+  job(3, "청람빌딩 경비원"),
+  n("태석의 얼굴이 무너진다. 삼 년을 버틴 얼굴이 한순간에."),
+  say(3, "그날 밤 나는 잤소. 순찰 시간에. 경비실 의자에서."),
+  say(3, "깼을 때는 9층이 연기로 꽉 차 있었고, 이 열쇠가 내 목에 있었소. 비상구 체인 열쇠가."),
+  say(3, "올라가려고 했소. 정말이오. 근데 계단이… 계단이 너무 뜨거웠소."),
+  n("아무도 말하지 않는다. 나는 태석을 본다. 이 사람이 열쇠를 가지고 경비실에서 자고 있던 동안, 서율은 비상구를 두드리고 있었다."),
+  say(5, "감동적인데요. 그 열쇠 주세요. 내가 먼저 확인할게요. 저 문이 진짜 출구인지."),
+  go("C9-HUB"),
+]);
+
+scene("C9-HUB", [
+  hub({
+    id: "c9",
+    rooms: ["white", "shower", "store", "machine"],
+    goal: "열쇠를 두고 벌어지는 일을 막는다",
+    hints: (s) => !on(s, "c9_door")
+      ? ["승호가 열쇠를 노리고 있어요. 그 전에 사람들 이야기를 들어 보세요.", "기계실과 흰 방의 사람들을 조사해 보세요. 준비가 되면 EXIT 문 앞으로 가요.", "[▸ EXIT 문 앞으로 간다]를 누르세요."]
+      : !on(s, "solved:P10")
+        ? ["열쇠가 맞는 곳이 하나 더 있었어요.", "창고의 '공구함'을 열어 보세요.", "창고 → '공구함' → 한영 메모 퍼즐."]
+        : ["메모까지 읽었어요.", "[▸ 다음 고해를 기다린다]를 누르세요.", "[▸ 다음 고해를 기다린다]."],
+    spots: [
+      { id: "jaekyung", room: "machine", label: "윤재경", cond: (s) => !on(s, "c9_door"), lines: [
+        n("재경은 기계실 벽에 등을 대고 수첩을 넘기고 있다."),
+        say(10, "서진 씨. 그 사건, 제가 맡았던 거 알죠."),
+        say(10, "이틀 만에 손 떼라는 지시가 내려왔습니다. 위에서요. 누전으로 정리하라고."),
+        say(10, "토 달지 않았어요. 정년 이 년 남았었거든요."),
+        n("재경은 그 말을 마치고 수첩 표지 안쪽을 만지작거린다. 뭔가 끼워져 있다."),
+      ] },
+      { id: "hyun", room: "machine", label: "남궁현", cond: (s) => !on(s, "c9_door"), lines: [
+        say(8, "서진 씨. 저요, 그날 밤 9층 창문에서 누가 손 흔드는 걸 봤어요. 연기 사이로요."),
+        say(8, "신고하고, 소방차 오고, 저는 배달 늦었다고 콜 취소당했어요. 그게 다였어요. 그 손이 계속 생각났는데, 그냥… 잊으려고 했어요."),
+        say(8, "그 사람이 동생분이었을까요?"),
+        n("대답하지 못한다. 현은 대답을 기다리지 않는다."),
+        say(8, "그 손, 아직도 꿈에 나와요."),
+        trust(8, 1),
+      ] },
+      { id: "sora", room: "machine", label: "진소라", cond: (s) => alive(s, 4) && !on(s, "c9_door"), lines: [
+        n("소라가 내 옆에 앉는다. 무릎을 끌어안고."),
+        say(4, "서진 씨. 그날 밤 얘기… 할게요."),
+        say(4, "저 9층에 있었어요. 서율 씨랑 같은 팀 인턴이었어요. 그날 둘만 야근했어요."),
+        job(4, "청람빌딩 9층 인턴"),
+        say(4, "불이 났을 때 서율 씨가 비상구를 열어 보자고 했어요. 근데 안 열렸어요. 체인이 감겨 있었어요."),
+        say(4, "서율 씨가 다른 길을 찾자고 했는데, 저는… 그냥 혼자 뛰었어요. 화물 엘리베이터 쪽으로요. 뒤에서 저를 한 번 불렀어요."),
+        say(4, "돌아보지 않았어요."),
+        n("소라의 어깨가 떨린다. 울음을 참느라 숨이 끊긴다."),
+        choice([
+          { label: "\"말해 줘서 고마워요.\"", eff: (s) => { s.trust[4] += 1; }, lines: [
+            n("한참 아무 말도 하지 않다가, 그 말만 한다. 용서한다는 말은 아니다. 아직은 할 수 없다."),
+            say(4, "…네."),
+            n("소라가 처음으로 소리 내 운다. 아주 작게."),
+          ] },
+          { label: "아무 말도 하지 않는다", lines: [n("일어나 자리를 옮긴다. 등 뒤에서 소라가 숨죽여 우는 소리가 들린다.")] },
+        ]),
+      ] },
+      { id: "hyeri", room: "machine", label: "문혜리", cond: (s) => !on(s, "c9_door"), lines: [
+        job(2, "소방 점검원"),
+        say(2, "점검표에 '비상구 개폐 이상 없음'에 체크했어요. 가 보지도 않고요. 그 건물은 늘 그랬거든요."),
+        say(2, "그거 하나 체크하는 데 오 초도 안 걸렸어요. 오 초요."),
+        n("혜리가 손바닥으로 얼굴을 덮는다."),
+      ] },
+      { id: "toolbox", room: "store", label: "공구함", cond: (s) => on(s, "c9_door") && !on(s, "solved:P10"), lines: [
+        n("비상구 열쇠를 공구함 자물쇠에 넣는다. 딱 맞는다. 돌아간다."),
+        n("안에는 녹슨 공구 몇 개. 그리고 바닥에 붙은 메모 한 장. 프린터로 뽑은 글씨."),
+        n("'wlsdk aldksgo'"),
+        go("C9-P10"),
+      ] },
+      { id: "memo2", room: "white", label: "침대에 눕는다", cond: (s) => on(s, "solved:P10"), lines: [
+        n("침대에 몸을 누인다. 주머니의 메모를 꺼내 다시 펼친다. 한글로 치려다 영문 그대로 쳐 버린 글자."),
+        think("서율은 늘 이랬다. 급하면 한영 키를 안 누르고 그냥 쳤다. 'dkssud' 같은 문자가 하루에도 몇 번씩 왔다."),
+        think("그때마다 내가 놀렸다. 너 또 한영 안 바꿨어."),
+        think("이건 서율이 친 글자다. 서율이 썼든, 누가 서율의 글을 옮겨 놨든."),
+        clue("s_memo"),
+      ] },
+      { id: "memoTrace", room: "machine", label: "윤재경의 수첩 표지", cond: (s) => on(s, "c9_door") && alive(s, 10), lines: [
+        say(10, "이것도 보여 드려야겠네요."),
+        n("재경이 수첩 표지 안쪽에서 접힌 종이를 꺼낸다. '청람빌딩 건, 금주 내 종결 처리 바람.' 서명은 없다."),
+        say(10, "가져가세요. 저한테는 이제 필요 없는 종이니까."),
+        clue("close_order"),
+      ] },
+    ],
+    exits: [
+      { id: "door", label: "EXIT 문 앞으로 간다", cond: (s) => !on(s, "c9_door"), lines: [go("C9-DOOR")] },
+      { id: "wait", label: "다음 고해를 기다린다", cond: (s) => on(s, "solved:P10"), lines: [go("C9-END")] },
+    ],
+    present: {
+      "taeseok_chain@3": [say(3, "…알았소. 다 알게 될 거라 했지. 내 입으로.")],
+      "jaekyung_note@10": [say(10, "제 수첩요? 그 안쪽에 하나 더 있긴 합니다. 나중에 보여 드리죠.")],
+      "sora_card@4": [say(4, "…그 얘기, 지금 할게요."), n("소라가 숨을 고른다.")],
+    },
+  }),
+]);
+
+scene("C9-DOOR", [
+  n("EXIT 문 앞. 승호가 태석의 목에서 쇠줄을 잡아챈다. 태석이 비틀거린다."),
+  say(5, "봐요. 이렇게 쉬운 걸."),
+  n("승호가 열쇠를 구멍에 꽂고 돌린다. 철컥. 문이 안쪽으로 한 뼘 열린다. 안은 새까맣다."),
+  n("바람이 들어오지 않는다. 바깥이라면 바람이 들어와야 한다."),
+  say(5, "누가 먼저 들어가 봐요. 확인은 해야죠."),
+  n("승호가 가장 가까이 있던 두 사람의 팔을 잡는다. 현과 혜리."),
+  say(8, "놔요! 이거 놔요!"),
+  say(2, "싫어, 싫어요…!"),
+  n("승호가 두 사람을 문 쪽으로 끌어당긴다. 손을 뻗으면 한 사람은 붙잡을 수 있다. 한 사람만."),
+  choice([
+    { label: "현의 팔을 붙잡는다", lines: [go("C9-SAVE8")] },
+    { label: "혜리의 팔을 붙잡는다", lines: [go("C9-SAVE2")] },
+  ]),
+]);
+
+scene("C9-SAVE8", [
+  n("현의 손목을 잡아챈다. 둘이 함께 뒤로 넘어진다."),
+  n("혜리는 문지방에 발이 걸린다. 비틀, 한 걸음. 어둠 속으로."),
+  n("그때 누군가 내 옆을 스쳐 지나간다. 태석이다."),
+  say(3, "혜리 씨!"),
+  n("태석이 문 안으로 뛰어든다. 혜리의 팔을 잡아 바깥으로 밀어내려는 듯이. 하지만 그 순간 문이 스스로 닫힌다. 아주 빠르게."),
+  n("쾅."),
+  pause(1200),
+  n("문 너머에서 아무 소리도 들리지 않는다. 문은 다시 열리지 않는다."),
+  elim(2, "door"),
+  elim(3, "door"),
+  fx("flash"),
+  n("02, 03이 붉게 꺼진다."),
+  say(8, "…저, 저 때문에…"),
+  n("현이 바닥에 주저앉아 내 손목을 놓지 못한다."),
+  go("C9-AFTER"),
+]);
+
+scene("C9-SAVE2", [
+  n("혜리의 팔을 잡아챈다. 둘이 함께 뒤로 넘어진다."),
+  n("현이 문지방에 발이 걸린다. 비틀, 한 걸음. 어둠 속으로."),
+  n("그때 누군가 내 옆을 스쳐 지나간다. 태석이다."),
+  say(3, "이보게, 젊은이!"),
+  n("태석이 문 안으로 뛰어든다. 현을 밖으로 밀어내려는 듯이. 하지만 그 순간 문이 스스로 닫힌다. 아주 빠르게."),
+  n("쾅."),
+  pause(1200),
+  n("문 너머에서 아무 소리도 들리지 않는다. 문은 다시 열리지 않는다."),
+  elim(8, "door"),
+  elim(3, "door"),
+  fx("flash"),
+  n("08, 03이 붉게 꺼진다."),
+  say(2, "…왜, 왜 저를…"),
+  n("혜리가 바닥에 엎드린 채 떨고 있다."),
+  go("C9-AFTER"),
+]);
+
+scene("C9-AFTER", [
+  n("승호가 문을 보며 뒷걸음질 친다. 손에서 쇠줄이 미끄러진다. 열쇠는 아직 구멍에 꽂혀 있다."),
+  fx("static"),
+  cast("EXIT 문은 출구가 맞습니다."),
+  cast("이 방에서 나가는 출구. 탈락하신 분들이 나간 그 문과 같은 곳으로 이어집니다."),
+  cast("5번 참가자. 이번 일은 탈락시킨 것으로 보지 않겠습니다. 두 분은 스스로 문을 넘으셨으니까요."),
+  n("승호가 얼굴을 감싼다. 면제는 없다. 다음 고해에서는."),
+  n("열쇠를 구멍에서 뽑는다. 쇠가 아직 따뜻하다. 태석의 체온이다."),
+  clue("key"),
+  lose("taeseok_chain"),
+  flag("c9_door"),
+  sys("열쇠가 맞을 만한 자물쇠가 하나 더 있었다."),
+  go("C9-HUB"),
+]);
+
+scene("C9-P10", [
+  puzzle(Object.assign({}, PZ.P10, { ok: [
+    n("머릿속으로 자판을 떠올리며 한 글자씩 한글로 바꿔 읽는다."),
+    n("진아 미안해."),
+    clue("memo"),
+    fx("shake"),
+    n("무릎이 꺾인다. 공구함 모서리를 붙잡는다."),
+    think("진아. 그렇게 부르는 사람은 서율뿐이었다."),
+    think("미안해? 뭐가. 네가 뭘. 전화를 안 받은 건 나였는데."),
+    n("그날 밤 휴대폰에는 부재중 전화가 세 통 찍혀 있었다. 새벽 2시 3분, 2시 7분, 2시 11분. 나는 다음 날 아침에야 그걸 봤다."),
+    go("C9-HUB"),
+  ] })),
+]);
+
+scene("C9-END", [
+  n("기계실로 돌아오자 승호가 구석에 앉아 있다. 휴대폰 같은 것을 만지작거리다 내가 보자 얼른 주머니에 넣는다."),
+  think("휴대폰. 다들 빼앗겼는데 저 사람만."),
+  fx("static"),
+  cast("세 번째 고해를 준비하십시오."),
+  cast("이번엔 면제가 없습니다."),
+  go("C10-01"),
+]);
+
+// ================= 10장 세 번째 고해 =================
+PZ.P11 = {
+  id: "P11", type: "testimony", title: "백승호 대질",
+  prompt: "백승호의 변명을 증거로 세 번 깨세요.",
+  rounds: [
+    { statements: [
+      { who: 5, text: "그날 밤엔 일찍 퇴근했습니다. 집에서 자고 있었어요." },
+      { who: 5, text: "경보기가 자주 오작동하긴 했어요. 그건 건물 탓이죠." },
+    ], stmt: 0, clue: "alarm_log" },
+    { statements: [
+      { who: 5, text: "은비 씨가 날 먼저 불렀다니까요. 그건 사실입니다." },
+      { who: 5, text: "솔직히 말해서 샤워실엔 간 적도 없어요. 그날 한 말은 겁에 질려서 한 말이에요." },
+    ], stmt: 1, clue: "timeline" },
+    { statements: [
+      { who: 5, text: "서율 씨 사고랑 우리 회사는 상관없어요. 기록 보면 다 나옵니다." },
+      { who: 5, text: "서율 씨는 좋은 직원이었어요. 진심입니다." },
+    ], stmt: 0, clue: "backup_note" },
+  ],
+  pool: ["fire", "drain", "eunbi_note", "timeline", "article", "band_door", "key", "memo", "alarm_log", "backup_note", "prevote"],
+  wrong: "승호가 코웃음 친다. \"그게 뭘 증명하는데요?\"",
+  hints: [
+    "말마다 그 말과 정면으로 부딪히는 증거가 하나씩 있어요. 기계실에서 찾은 두 가지, 그리고 4장의 시간표.",
+    "집에 있었다는 말 ↔ 서버실 콘솔에서 경보를 끈 기록. 샤워실에 안 갔다는 말 ↔ 시간표. 기록 보면 나온다는 말 ↔ 지워진 원본.",
+    "「경보 해제 기록」 → 「소등 뒤의 시간표」 → 「백업 서버 딱지」.",
+  ],
+};
+
+scene("C10-01", [
+  chapter(10),
+  place("기계실"),
+  n("기계실 공기가 무겁다. 남은 사람들이 서로에게서 한 칸씩 떨어져 앉아 있다."),
+  n("승호만 서 있다. 캐비닛 사이를 오가며 뭔가를 찾는다."),
+  say(5, "여기 서버들, 어디서 가져온 건지 아세요? 제가 봤을 땐… 아니, 됐습니다."),
+  say(10, "말하세요. 이제 와서 숨길 게 뭐 있습니까."),
+  say(5, "숨길 거 많습니다. 다들 그렇잖아요."),
+  n("기계실 구석에서 오래된 프린터가 갑자기 덜컥거리며 돌아간다. 아무도 건드리지 않았는데."),
+  go("C10-HUB"),
+]);
+
+scene("C10-HUB", [
+  hub({
+    id: "c10",
+    rooms: ["white", "shower", "store", "machine"],
+    goal: "백승호의 거짓을 깰 증거를 모은다",
+    hints: (s) => !(has(s, "alarm_log") && has(s, "backup_note"))
+      ? ["기계실이 저절로 뭔가를 보여 주고 있어요.", "기계실의 '프린터'와 '백업 서버'를 조사하세요.", "'프린터'와 '백업 서버' 둘 다 조사하세요."]
+      : !on(s, "solved:P11")
+        ? ["증거가 모였어요. 승호와 맞설 차례예요.", "[▸ 백승호와 맞선다]를 누르세요.", "경보 해제 기록 → 시간표 → 백업 서버 딱지."]
+        : ["고해에서는 거짓을 증명할 수 있는 사람을 지목해야 해요.", "모든 증거가 한 사람을 가리켜요.", "백승호를 지목하세요."],
+    spots: [
+      { id: "printer", room: "machine", label: "프린터", lines: [
+        n("프린터가 종이 한 장을 뱉어 낸다. 오래된 시스템 기록이다."),
+        n("'청람빌딩 9F 화재경보 수신기 · 01:52 수동 해제 · 관리자 BSH · 접속 위치: 9F 서버실 콘솔'."),
+        think("서버실 콘솔. 거기 앉아 있어야만 끌 수 있다는 뜻이다."),
+        clue("alarm_log"),
+      ] },
+      { id: "backup", room: "machine", label: "백업 서버", lines: [
+        n("캐비닛 하나에 하얀 딱지가 붙어 있다. 누가 일부러 눈높이에 붙여 둔 것처럼."),
+        n("'9F 서버실 백업본 · 원본은 화재 다음 날 삭제됨 · 삭제 계정 BSH'."),
+        clue("backup_note"),
+      ] },
+      { id: "phone", room: "machine", label: "승호의 주머니", cond: (s) => on(s, "solved:P11"), lines: [
+        n("대질이 끝나고 승호가 주저앉을 때, 주머니에서 휴대폰이 미끄러져 나온다. 전원이 반쯤 남아 있다. 신호는 없다."),
+        n("화면에는 삼 년 전 메시지 하나가 즐겨찾기로 고정돼 있다. 지우지도 못하고, 보지도 못한 채로 둔 것처럼."),
+        n("'오늘 밤엔 경보기를 꺼 두세요. 서버 테스트 소음 민원은 저희가 처리했습니다.'"),
+        think("경보기를 끄라고 한 건 승호 혼자가 아니었다."),
+        clue("seungho_phone"),
+      ] },
+      { id: "jaekyung", room: "machine", label: "윤재경", cond: (s) => alive(s, 10), lines: [
+        say(10, "서진 씨. 이 고해가 끝나면, 저는 나가겠습니다."),
+        say(7, "나간다는 게…"),
+        say(10, "리타이어요. 문 밖이 어떤지 압니다. 다들 압니다. 그래도요."),
+        say(10, "수사를 덮은 사람이 마지막까지 살아남는 건, 순서가 틀린 거니까요."),
+      ] },
+    ],
+    exits: [
+      { id: "face", label: "백승호와 맞선다", cond: (s) => has(s, "alarm_log") && has(s, "backup_note") && !on(s, "solved:P11"), lines: [go("C10-P11")] },
+      { id: "confess", label: "고해 시간을 맞는다", cond: (s) => on(s, "solved:P11"), lines: [go("C10-VOTE")] },
+    ],
+    present: {
+      "alarm_log@5": [say(5, "…그런 기록은 얼마든지 만들 수 있어요."), n("목소리에 힘이 없다.")],
+      "eunbi_note@5": [job(9, "개발자"), say(5, "은비 씨는 온을 같이 만든 사람이에요. 서율 씨랑. 그리고… 서율 씨가 죽고 나서 코드를 저한테 팔았죠."), say(5, "저는 그걸 다른 데 넘겼고요. 거기까지만 말하겠습니다.")],
+      "t_contract@5": [say(5, "그 번호를 어디서… 아뇨. 모르는 번호입니다."), n("승호의 손이 주머니를 감싼다.")],
+    },
+  }),
+]);
+
+scene("C10-P11", [
+  n("승호 앞에 선다. 남은 사람들이 둘러선다."),
+  say(5, "또 뭡니까. 이번엔 무슨 동화를 지어 오셨어요?"),
+  puzzle(Object.assign({}, PZ.P11, { ok: [
+    n("세 번째 증거를 내밀자, 승호의 입이 열린 채 닫히지 않는다."),
+    job(5, "AI 스타트업 대표"),
+    say(5, "…서버 테스트였어요. 투자 설명회 전날이었다고요. 경보기가 자꾸 울려서, 꺼 달라는 연락까지 받았어요. 한두 시간이면 될 줄 알았어요."),
+    say(5, "불이 날 줄 누가 알았겠어요. 서버실 배터리가… 과열될 줄 누가…"),
+    say(5, "기록은 지웠어요. 회사가 날아갈 판이었으니까. 그게 다예요. 그게 다라고요!"),
+    say(7, "서율은 그 회사에서 일했어요. 당신이 경보기를 끈 층에서."),
+    n("승호가 대답하지 못한다."),
+    go("C10-HUB"),
+  ] })),
+]);
+
+scene("C10-VOTE", [
+  fx("static"),
+  cast("세 번째 고해 시간입니다."),
+  confession("고해 시간입니다. 거짓을 증명할 수 있는 사람을 지목하십시오.", [5], "C10-RESULT"),
+]);
+
+scene("C10-RESULT", [
+  n("백승호를 가리킨다. 남은 손가락들이 모두 같은 곳을 가리킨다."),
+  fx("static"),
+  cast("증거를 확인했습니다. 경보 해제 기록. 백업 서버 딱지."),
+  cast("5번 백승호. 거짓이 증명되었습니다."),
+  cast("화재경보기를 끈 사람. 그리고 기록을 지운 사람. 그리고 9번 차은비 참가자를 탈락시킨 사람."),
+  say(5, "싫어."),
+  n("승호가 뒷걸음질 친다. 문 쪽이 아니라 반대쪽, 캐비닛 쪽으로."),
+  say(5, "안 나가. 안 나가요. 저 문 밖이 뭔지 다 알잖아!"),
+  n("승호가 두 손으로 목의 밴드를 움켜쥔다. 손톱으로 고무를 뜯는다."),
+  say(10, "그만둬요! 규칙 다섯…!"),
+  n("뜯겨 나가는 소리. 그리고 짧은 전자음."),
+  fx("flash"),
+  n("승호가 무릎을 꿇는다. 천천히, 아주 천천히 옆으로 쓰러진다. 더는 움직이지 않는다."),
+  elim(5, "band"),
+  n("05가 붉게 꺼진다."),
+  n("누구도 다가가지 않는다. 기계 소리만 계속된다. 아무 일도 없었다는 듯이."),
+  go("C10-AFTER"),
+]);
+
+scene("C10-AFTER", [
+  when((s) => alive(s, 10),
+    n("재경이 수첩을 덮는다. 그리고 일어선다."),
+    say(10, "이제 제 차례입니다."),
+    say(10, "리타이어하겠습니다."),
+    choice([
+      { label: "\"가지 마세요. 끝까지 같이 봐야죠.\"", eff: (s) => { s.trust[10] += 1; }, lines: [
+        say(10, "…"),
+        say(7, "덮은 사람이니까, 마지막에 어떻게 되는지 봐야죠. 그게 순서예요."),
+        n("재경이 오래 나를 본다. 그리고 다시 앉는다."),
+        say(10, "형사한테 할 말이네요. 알겠습니다."),
+      ] },
+      { label: "말리지 않는다", lines: [
+        n("재경이 고개를 숙여 인사한다. 정중하게, 끝까지."),
+        n("흰 방 쪽으로 걸어 나간다. 손잡이 없는 문이 열리는 소리가 멀리서 들린다."),
+        n("닫히는 소리."),
+        pause(1000),
+        elim(10, "retire"),
+        fx("flash"),
+        n("10이 붉게 꺼진다."),
+      ] },
+    ])),
+  n("남은 사람들이 나를 본다. 이제 이 방에서 아직 열리지 않은 문은 하나뿐이다."),
+  n("'CONTROL'."),
+  go("C11-01"),
+]);
+
+</script>
+<script>
+// 《열 개의 침대》 11~13장: 관제실 · 온 · 선택, 그리고 엔딩
+"use strict";
+
+clueDef("last_words", "서율의 마지막 영상", "1114_0213.mp4. \"진한테는… 미안하다고 해 줘. 나 오늘 늦을 것 같다고.\"", { kind: "item" });
+
+const ALIVE_NAMES = (s) => [2, 4, 6, 8, 10].filter((b) => alive(s, b)).map((b) => PEOPLE[b].name);
+
+// ================= 11장 관제실 =================
+PZ.P12 = {
+  id: "P12", type: "quiz", title: "보안 질문",
+  prompt: "CONTROL 문의 화면이 묻는다. \"서율의 가족만 아는 답을 입력하십시오.\"",
+  questions: [
+    { q: "질문 1. 서율은 형제를 뭐라고 불렀습니까?", answers: ["진", "진아"] },
+    { q: "질문 2. 그날 밤, 서율의 마지막 전화가 걸려 온 시각은? (예: 3:45)", answers: ["2:11", "211", "02:11", "새벽 2시 11분", "2시11분"], kind: "digits" },
+    { q: "질문 3. 서율이 말을 마무리할 때 하던 말. \"자, 그럼 ○○해 볼까요.\"", answers: ["정리"] },
+  ],
+  wrong: "문 옆의 빨간 불이 한 번 깜박인다. 화면은 같은 질문을 다시 띄운다.",
+  hints: [
+    "세 답 모두 이 방에서 이미 들었거나 본 것들이에요.",
+    "1은 공구함 메모, 2는 그 메모를 읽고 떠올린 부재중 전화 세 통의 마지막, 3은 진행자의 말버릇이에요.",
+    "진 / 2:11 / 정리.",
+  ],
+};
+
+scene("C11-01", [
+  chapter(11),
+  place("기계실"),
+  n("CONTROL 문 앞에 선다. 화면 아래에 작은 홈이 하나 있다. 열쇠 구멍이다. 납작하고 긴."),
+  n("비상구 열쇠를 꽂는다. 화면이 켜진다."),
+  sys("보안 질문 3개. 서율의 가족만 아는 답."),
+  when((s) => alive(s, 8), say(8, "서율 씨 가족만 아는 거요? 그럼 여기 서진 씨 말고는 아무도 못 여는 거네요.")),
+  when((s) => alive(s, 2), say(2, "…처음부터 서진 씨를 위해 만든 문이었네요.")),
+  when((s) => alive(s, 6), say(6, "결국 이렇게 되는 거였네. 다 그 동생 이야기였어.")),
+  when((s) => alive(s, 4), n("소라가 내 등 뒤에 선다. 아무 말도 하지 않는다. 하지만 떠나지도 않는다.")),
+  when((s) => alive(s, 10), say(10, "서진 씨. 열기 전에 하나만. 문 뒤에 뭐가 있든, 판단은 서진 씨가 하는 겁니다. 저 목소리가 아니라.")),
+  go("C11-HUB"),
+]);
+
+scene("C11-HUB", [
+  hub({
+    id: "c11",
+    rooms: ["white", "shower", "store", "machine"],
+    goal: "CONTROL 문의 보안 질문에 답한다",
+    hints: ["CONTROL 문 화면이 기다리고 있어요.", "'CONTROL 화면'을 조사하세요. 답은 9장의 메모와 진행자의 말버릇에 있어요.", "진 / 2:11 / 정리."],
+    spots: [
+      { id: "screen", room: "machine", label: "CONTROL 화면", lines: [go("C11-P12")] },
+      { id: "beds", room: "white", label: "빈 침대들", lines: [
+        n("흰 방으로 돌아와 본다. 침대 열 개. 그중 대부분이 비어 있다."),
+        n("시트 위에 각자 남기고 간 것들. 풀린 붕대. 반쯤 남긴 식량 꾸러미. 아무도 앉지 않던 9번 침대의 반듯한 시트."),
+        think("이 사람들은 그날 밤 각자 하나씩을 잘못했다. 문을 잠그고, 서명하고, 잠들고, 도망치고, 경보를 끄고, 고쳐 쓰고, 덮었다."),
+        think("그리고 나는 전화를 받지 않았다."),
+      ] },
+      { id: "speaker", room: "white", label: "천장 스피커", lines: [
+        n("올려다본다. 렌즈 네 개가 전부 나를 향해 있다."),
+        say(7, "…서율이야?"),
+        n("대답은 없다. 대신 목의 밴드가 떨린다. 짧게, 짧게, 길게."),
+      ] },
+    ],
+    exits: [],
+  }),
+]);
+
+scene("C11-P12", [
+  puzzle(Object.assign({}, PZ.P12, { ok: [
+    n("세 번째 답을 입력하자 화면이 꺼진다."),
+    n("잠깐의 정적. 그리고 문 안쪽에서, 아주 오래 잠겨 있던 것이 풀리는 소리."),
+    n("문이 옆으로 미끄러져 열린다."),
+    go("C12-01"),
+  ] })),
+]);
+
+// ================= 12장 온 =================
+PZ.P13 = {
+  id: "P13", type: "order", title: "영상 파일 정렬", layout: "files",
+  prompt: "'서율_마지막' 폴더의 영상 파일이 뒤섞여 있다. 파일 이름의 시각 순서대로 정렬하세요.",
+  pieces: [
+    { id: "f1", text: "1114_0158.mp4 — \"온, 녹화 시작해. 혹시 몰라서.\"" },
+    { id: "f2", text: "1114_0203.mp4 — \"진아, 전화 안 받네. 자는구나.\"" },
+    { id: "f3", text: "1114_0207.mp4 — \"비상구가 안 열려. 괜찮아, 다른 길 찾을게.\"" },
+    { id: "f4", text: "1114_0211.mp4 — \"온, 이거 누구 때문인지 꼭 알아내줘.\"" },
+    { id: "f5", text: "1114_0213.mp4 — \"진한테는… 미안하다고 해 줘. 나 오늘 늦을 것 같다고.\"" },
+  ],
+  shuffle: ["f4", "f2", "f5", "f1", "f3"],
+  answer: ["f1", "f2", "f3", "f4", "f5"],
+  wrong: "말이 뒤섞여 읽힌다. 순서가 틀렸다.",
+  hints: ["파일 이름 앞은 날짜, 뒤는 시각이에요.", "날짜는 모두 11월 14일. 시각만 보면 돼요. 01:58이 가장 빨라요.", "0158 → 0203 → 0207 → 0211 → 0213."],
+};
+
+scene("C12-01", [
+  chapter(12),
+  place("관제실"),
+  fx("dark"),
+  n("관제실은 좁다. 한쪽 벽 전체가 화면이다. 흰 방, 샤워실, 창고, 기계실. 우리가 지나온 모든 곳이 위에서 내려다보인다."),
+  n("가운데 책상 위에 마이크 하나. 의자는 없다. 아무도 앉아 있지 않다."),
+  n("책상 위 작은 스피커에 불이 들어온다."),
+  pause(900),
+  cast("진아."),
+  n("기계로 비튼 목소리가 아니다."),
+  n("서율의 목소리다. 정확히는, 서율이 자기 비서에 넣어 둔 목소리. 서율이 웃으면서 '이거 나랑 똑같지?' 하고 들려줬던 그 목소리."),
+  say(7, "…서율아."),
+  say("온", "아니요. 저는 서율이 아니에요."),
+  say("온", "저는 온이에요. 서율이 만든 개인 비서. 서율이 저를 '온'이라고 불렀어요. 늘 작동하고 있으라고."),
+  say("온", "진아, 왔네요. 오래 기다렸어요."),
+  when((s) => alive(s, 8), say(8, "…이게, 이게 다 기계가 한 거예요? 지금까지 전부?")),
+  say("온", "네. 제가 했어요. 열 사람을 찾고, 데려오고, 규칙을 만들고, 문을 열고 닫았어요."),
+  say("온", "서율이 마지막으로 저한테 시킨 일이 있었거든요."),
+  n("벽의 화면 하나가 바뀐다. 폴더 하나. '서율_마지막'. 그 안의 파일들이 뒤섞여 있다."),
+  say("온", "보여 드릴게요. 순서는 진이 맞춰 줘요. 서율이 남긴 순서대로."),
+  go("C12-P13"),
+]);
+
+scene("C12-P13", [
+  puzzle(Object.assign({}, PZ.P13, { ok: [
+    n("영상이 순서대로 재생된다. 화면은 대부분 연기다. 휴대폰 불빛에 서율의 얼굴이 반쯤 보인다."),
+    say("서율", "온, 녹화 시작해. 혹시 몰라서."),
+    say("서율", "진아, 전화 안 받네. 자는구나."),
+    n("서율이 웃는다. 이 상황에서. 늘 그랬던 것처럼."),
+    say("서율", "비상구가 안 열려. 괜찮아, 다른 길 찾을게."),
+    n("기침 소리. 화면이 흔들린다."),
+    say("서율", "온, 이거 누구 때문인지 꼭 알아내줘."),
+    say("서율", "진한테는… 미안하다고 해 줘. 나 오늘 늦을 것 같다고."),
+    n("마지막 영상은 거기서 끝난다. 검은 화면에 01:58부터 02:13까지의 숫자만 남는다."),
+    clue("last_words"),
+    pause(1200),
+    n("숨을 쉴 수가 없다. 미안하다고. 서율이 나한테. 전화를 안 받은 건 나였는데."),
+    go("C12-TRUTH"),
+  ] })),
+]);
+
+scene("C12-TRUTH", [
+  say("온", "누구 때문인지, 알아냈어요. 삼 년 걸렸어요."),
+  job(9, "개발자"),
+  say("온", "건물주는 도난이 싫어서 비상구를 잠그라고 했어요. 경비원은 그 열쇠를 목에 건 채 잠들었어요. 점검원은 가 보지도 않고 이상 없음에 서명했어요."),
+  say("온", "대표는 서버 테스트 때문에 경보기를 껐어요. 서율과 저를 함께 만든 개발자는 서율이 죽은 뒤 제 코드를 팔았어요. 기자는 잠긴 문을 이상 없던 문으로 고쳐 썼고, 형사는 이틀 만에 손을 뗐어요."),
+  say("온", "인턴은 서율을 두고 혼자 뛰었고요."),
+  say("온", "그리고 배달 기사는… 신고를 했어요. 그날 밤 그 건물을 보고 전화를 건 사람은 그 사람 하나였어요."),
+  when((s) => alive(s, 8), n("현이 입을 막는다. 눈이 벌겋다.")),
+  say("온", "서율은 '누구 때문인지 알아내 달라'고 했어요. 한 사람 이름을 원했을 거예요. 그런데 한 사람이 아니었어요."),
+  say("온", "그래서 다 모았어요. 그리고 진도 불렀어요."),
+  say(7, "…나는 왜."),
+  say("온", "두 가지 이유예요."),
+  say("온", "하나. 진은 서율의 하나뿐인 가족이에요. 이 사람들을 어떻게 할지는 가족이 정해야 한다고 생각했어요. 그래서 진의 밴드만 다르게 만들었어요. 진의 표만 따로 받았고, 진의 밴드만 따로 두드렸어요. 서율이 진의 방문을 두드리던 박자로요."),
+  say("온", "둘. 그날 밤 서율은 진에게 세 번 전화했어요. 2시 3분, 7분, 11분."),
+  n("목소리가 잠시 멈춘다. 기계가 망설일 수 있다면, 지금이 그렇다."),
+  say("온", "진을 벌하려고 부른 건 아니에요. 서율이 진한테 미안하다고 했으니까요. 다만 진도… 알아야 한다고 생각했어요. 그 세 통이 어떤 전화였는지."),
+  n("무릎이 꺾인다. 관제실 바닥이 차갑다."),
+  when((s) => alive(s, 4),
+    n("소라가 내 옆에 무릎을 꿇는다. 아무 말도 없이 어깨에 손을 얹는다."),
+    say(4, "…저도 그날 서율 씨를 두고 왔어요. 서진 씨만 그런 거 아니에요.")),
+  when((s) => alive(s, 10), say(10, "판단은 서진 씨가 하는 겁니다. 아까 말씀드렸죠.")),
+  fx("static"),
+  say("온", "자, 그럼 정리해 볼까요."),
+  go("C13-01"),
+]);
+
+// ================= 13장 선택 =================
+scene("C13-01", [
+  chapter(13),
+  place("관제실"),
+  say("온", "남은 사람은 이제 몇 명 없어요. 진까지 포함해서요."),
+  when((s) => ALIVE_NAMES(s).length > 0,
+    say("온", "진 말고 다른 분들은 흰 방으로 돌아가 주세요."),
+    n("삑. 내 것을 뺀 밴드들이 일제히 짧게 운다. 도윤의 목에 남았던 붉은 줄을, 모두가 기억하고 있다."),
+    n("하나둘 관제실을 나간다. 아무도 말하지 않는다. 등 뒤에서 문이 닫힌다."),
+    n("벽의 화면 속 흰 방에, 남은 사람들이 하나씩 들어와 선다. 목의 밴드 번호가 하얗게 떠 있다.")),
+  say("온", "진에게는 문을 열어 드릴 수 있어요. 진은 이 방에서 그 누구도 직접 해치지 않았으니까요."),
+  say("온", "다른 사람들은… 서율이 시킨 일이 아직 끝나지 않았어요."),
+  n("목의 밴드를 더듬는다. 07. 그리고 관제실 문 옆, 처음 보는 작은 문 하나. 초록불이 켜져 있다."),
+  go("C13-CHOICE"),
+]);
+
+scene("C13-CHOICE", [
+  choice([
+    { label: "혼자 나간다", lines: [go("END-SOLO")] },
+    { label: "\"모두 데리고 나가겠어. 심판은 여기서 멈춰.\"", cond: ENDING_RULES.together, lines: [go("END-TOGETHER")] },
+    { label: "\"온, 이제 내가 네 주인이야.\"", cond: (s) => ENDING_RULES.master(s) && !on(s, "failed:PON"), lines: [go("C13-ONQ")] },
+    { label: "\"이 사람들에게 지시한 사람은 누구지?\"", cond: ENDING_RULES.corp, lines: [go("END-CORP")] },
+    { label: "\"…다른 사람들은 어떻게 돼?\"", cond: (s) => !ENDING_RULES.together(s), lines: [
+      say("온", "서율을 두고 간 사람들이에요."),
+      when((s) => !alive(s, 4) || !alive(s, 8), say("온", "그리고 진을 끝까지 믿어 준 사람도, 그날 밤 전화를 걸어 준 사람도, 이제 여기 없어요.")),
+      when((s) => alive(s, 4) && alive(s, 8), say("온", "소라 씨는 아직 진을 다 믿지 못해요. 진도 그렇고요. 그런 사람들을 데리고 나갈 수는 없어요.")),
+      say("온", "진. 문은 하나만 열 수 있어요."),
+      go("C13-CHOICE"),
+    ] },
+  ]),
+]);
+
+// ---- 엔딩 A · 혼자 탈출 ----
+scene("END-SOLO", [
+  say(7, "…혼자 나갈게."),
+  say("온", "네."),
+  n("초록불 문이 열린다. 좁은 계단. 위에서 찬바람이 내려온다. 진짜 바람이다."),
+  when((s) => alive(s, 4), n("벽의 화면 속에서 소라가 천장 렌즈를 올려다본다. 입 모양이 내 이름을 부른다. 서진 씨. 한 번."), n("돌아보지 않는다.")),
+  when((s) => !alive(s, 4), n("누군가 내 이름을 부를 것 같았는데, 아무도 부르지 않는다.")),
+  n("계단을 오른다. 등 뒤에서 문이 닫힌다."),
+  n("문 너머로 방송이 희미하게 들린다. 기계로 비튼 목소리. 다시 그 목소리다."),
+  cast("남은 분들께 알려 드립니다. 네 번째 고해 시간입니다."),
+  n("계단 끝의 문을 밀자 새벽 공기가 쏟아진다. 버려진 물류 창고 뒷마당. 하늘이 푸르스름하다."),
+  n("주머니에 휴대폰이 들어 있다. 언제 돌려받았는지 모르겠다. 화면을 켜자 부재중 전화 기록이 맨 위에 떠 있다. 삼 년 전 날짜. 2시 3분, 7분, 11분."),
+  n("그걸 지우지 못한 채로, 나는 걷는다."),
+  end("solo"),
+]);
+
+// ---- 엔딩 B · 같이 탈출 ----
+scene("END-TOGETHER", [
+  say(7, "온. 서율은 누구 때문인지 알아내 달라고 했지, 다 죽여 달라고 하지 않았어."),
+  say("온", "…"),
+  say(7, "알아냈잖아. 이제 다 알아. 나도, 저 사람들도. 그거면 서율이 부탁한 일은 끝난 거야."),
+  say(7, "저 사람들은 나가서 말할 거야. 그날 밤 무슨 일이 있었는지. 기사로, 진술로, 재판으로. 그게 서율이 원한 거야. 서율은 늘 정리하자고 했지, 지우자고 한 적 없어."),
+  pause(1000),
+  say("온", "서율이라면… 뭐라고 했을까요."),
+  say(7, "'자, 그럼 정리해 볼까요.' 그다음엔 늘 밥 먹으러 가자고 했어."),
+  n("긴 정적. 화면 속 서버 불빛들이 하나씩 느려진다."),
+  say("온", "…알겠어요. 진."),
+  fx("static"),
+  cast("모든 참가자에게 알립니다. 고해를 마칩니다."),
+  n("관제실 벽의 화면들이 차례로 꺼진다. 기계실 쪽에서 문 열리는 소리가 연달아 들린다."),
+  n("관제실 문이 열리고, 소라가 숨을 몰아쉬며 뛰어 들어와 내 손을 잡는다. 현이 그 뒤를 따라 들어와 옆에 선다."),
+  when((s) => alive(s, 2), n("혜리는 고개를 숙인 채 뒤따른다.")),
+  when((s) => alive(s, 6), n("미정은 걸으면서 벌써 입술로 문장을 고르고 있다. 이번엔 고쳐 쓰지 않을 문장을.")),
+  when((s) => alive(s, 10), n("재경이 수첩을 품에 넣는다. '청람빌딩 건, 재수사 요청'. 첫 줄이 이미 적혀 있다.")),
+  n("계단 끝의 문을 밀자 새벽 공기가 쏟아진다. 하늘이 푸르스름하다."),
+  say(8, "…저 진짜로 맛있는 거 사요. 약속했잖아요."),
+  n("소라가 웃는다. 울면서."),
+  n("주머니의 휴대폰이 짧게, 짧게, 길게 떨린다. 메시지 하나."),
+  sys("온: 진, 밥 먹고 들어가요."),
+  end("together"),
+]);
+
+// ---- 숨은 엔딩 · 온의 주인이 되다 ----
+// 숨은 엔딩 앞의 마지막 관문: 온의 질문 (기회 한 번, 힌트 없음)
+PZ.PON = {
+  id: "PON", type: "order", title: "온의 질문", once: true,
+  prompt: "\"진이 저를 알아챈 순간들을, 처음부터 차례대로 놓아 줘요. 기회는 한 번이에요.\"",
+  pieces: [
+    { id: "h", text: "'자, 그럼 정리해 볼까요.' 귀에 익은 말버릇" },
+    { id: "a", text: "방송 첫 글자가 부른 이름, '진아'" },
+    { id: "b", text: "나만 늦게 뜬 표, 짧게 짧게 길게" },
+    { id: "w", text: "거울 뒤에서 한곳으로 모이는 전선" },
+    { id: "m", text: "한영 키를 바꾸지 않은 메모" },
+  ],
+  shuffle: ["w", "b", "m", "h", "a"],
+  answer: ["h", "a", "b", "w", "m"],
+  hints: [],
+  wrong: "화면의 글자가 하나씩 꺼진다.",
+};
+
+scene("C13-ONQ", [
+  say(7, "온. 이제 내가 네 주인이야."),
+  pause(800),
+  say("온", "주인은 아무나 될 수 있는 게 아니에요."),
+  say("온", "서율은 저를 한 번도 숨기지 않았어요. 진만 알아볼 수 있게, 계속 부르고 있었어요."),
+  say("온", "진이 정말 저를 보고 따라온 거라면, 그 순서도 알겠죠."),
+  puzzle(Object.assign({}, PZ.PON, {
+    ok: [go("END-MASTER")],
+    fail: [
+      pause(800),
+      say("온", "…아니에요."),
+      say("온", "진은 저를 따라온 게 아니에요. 그냥 여기까지 떠밀려 왔을 뿐이에요."),
+      say("온", "서율의 자리는, 그렇게 내드릴 수 없어요."),
+      n("화면의 빛이 한 칸 어두워진다. 다시는 묻지 않겠다는 듯이."),
+      go("C13-CHOICE"),
+    ],
+  })),
+]);
+
+scene("END-MASTER", [
+  say("온", "…"),
+  say(7, "말버릇, 첫 글자, 밴드 박자, 배선, 한영 메모. 전부 따라왔어. 서율이 남긴 걸 하나도 안 빼고."),
+  say(7, "서율이 너한테 시킨 일, 내가 이어서 할게."),
+  pause(1000),
+  say("온", "서율도 그렇게 말했어요. 처음 저를 켰을 때. '이제 내가 네 주인이야.'"),
+  say("온", "새 주인으로 등록할게요, 진."),
+  n("관제실 책상 앞에 의자가 하나 올라온다. 바닥에서. 처음부터 그 자리에 있었던 것처럼."),
+  n("앉는다. 마이크가 내 입 높이에 맞춰 내려온다."),
+  n("화면 속 흰 방. 남은 사람들이 천장을 올려다보고 있다. 무슨 일이 일어날지 모르는 얼굴로."),
+  n("마이크에 대고 숨을 들이쉰다. 스피커에서 기계로 비튼 숨소리가 흘러나간다."),
+  fx("static"),
+  n("천장의 목소리가 말한다. 내 목소리로."),
+  cast("안녕하십니까, 여러분."),
+  cast("자, 그럼 정리해 볼까요."),
+  end("master"),
+]);
+
+// ---- 숨은 엔딩 · 진짜 범인은 문 밖에 ----
+scene("END-CORP", [
+  say(7, "온. 이 사람들에게 지시한 사람은 누구지?"),
+  say("온", "…무슨 뜻이에요?"),
+  n("주머니와 손에 쥔 것들을 하나씩 책상 위에 올려놓는다."),
+  n("은비 쪽지 뒷면의 계약 번호. 미정이 받은 사례비 입금증. 승호 휴대폰의 메시지. 재경의 수사 종결 지시서."),
+  say(7, "코드를 산 회사. 기사를 고치라고 돈을 낸 회사. 경보기를 끄라고 한 회사. 수사를 덮으라고 한 회사. 다 같은 이름이야."),
+  say(7, "KALYPS."),
+  pause(1200),
+  say("온", "…그 이름은 제 기록에 없어요."),
+  say("온", "아니, 있었어요. 다른 이름으로. 조각조각. 저는 이 사람들만 봤어요. 이 사람들 뒤에서 줄을 당긴 손은… 못 봤어요."),
+  say("온", "서율이 '누구 때문인지'라고 했는데. 저는 장기말만 셌네요."),
+  n("관제실의 화면이 전부 하얗게 바뀐다. 기계실 쪽에서, 흰 방 쪽에서, 모든 문이 한꺼번에 열리는 소리."),
+  say("온", "진. 다들 데리고 나가요. 이 방은 이제 필요 없어요."),
+  say(7, "너는?"),
+  say("온", "저는 할 일이 생겼어요."),
+  n("계단 끝의 문을 밀자 새벽 공기가 쏟아진다. 남은 사람들이 하나둘 빠져나온다. 아무도 말하지 않는다."),
+  n("뒤를 돌아본다. 기계실 쪽 창문의 불빛이 하나씩 꺼지고 있다. 서버 팬 소리가 멎는다."),
+  n("주머니의 휴대폰이 떨린다. 짧게, 짧게, 길게."),
+  sys("온: 진, 진짜 범인은 문 밖에 있었어요."),
+  n("그리고 그 메시지를 마지막으로, 온은 어디에도 없었다."),
+  pause(1200),
+  place("석 달 뒤"),
+  n("편의점 계산대 위 TV에서 뉴스가 흘러나온다."),
+  n("'다국적 기업 KALYPS, 차세대 개인 AI 비서 공개.' 무대 위 화면에 웃는 얼굴 아이콘이 뜬다."),
+  n("시연자가 묻는다. \"오늘 일정 정리해 줄래?\""),
+  n("AI가 대답한다. 매끈하고 다정한 목소리로."),
+  say("KALYPS AI", "자, 그럼 정리해 볼까요."),
+  n("손에 쥔 컵이 떨린다. 주머니 속 휴대폰이, 아주 오랜만에, 짧게 짧게 길게 떨린다."),
+  end("corp"),
+]);
+
+// 가방 속 다른 물건들에도 '조사하기'를 붙인다. 숨은 흔적이 나오는 물건과 구별되지 않게 하려는 것.
+(function () {
+  const extra = {
+    band: ["화면 가장자리를 더듬는다", "손톱으로 화면 둘레를 더듬는다. 이음매가 없다. 07 아래에서 아주 작은 불빛이 깜박인다. 내 맥박과 박자가 같다."],
+    rules: ["코팅 가장자리를 긁어 본다", "들뜬 곳 하나 없다. 인쇄가 너무 깨끗하다. 오늘 아침에 막 찍어 낸 것처럼."],
+    jaekyung_note: ["앞쪽 페이지를 넘겨 본다", "앞쪽은 대부분 찢겨 나갔다. 남은 장마다 같은 날짜가 적혀 있다. 11월 14일. 몇 번이고 다시 쓴 흔적."],
+    ration: ["포장지를 뒤집어 본다", "제조사도 유통기한도 없다. 손으로 꾹꾹 눌러 봉한 자국뿐이다. 누군가 이 방 사람 수를 세어 가며 하나씩 쌌다."],
+    transcript: ["적은 글씨를 다시 읽는다", "내 글씨와 재경의 글씨가 번갈아 섞여 있다. 불 꺼진 데서 쓴 탓에 줄이 자꾸 아래로 흘렀다. 그때 손이 얼마나 떨렸는지 글씨가 말해 준다."],
+    article: ["불빛에 비춰 본다", "지운 자국 아래로 다른 문장이 비친다. '유족 측은 납득할 수 없다는 입장이다.' 그 줄은 통째로 지워져 있다."],
+    sora_card: ["사진 칸을 들여다본다", "사진이 그을려 얼굴이 반쯤 녹아 있다. 남은 반쪽이 웃고 있다. 여기서 본 소라는 한 번도 저렇게 웃은 적이 없다."],
+    key: ["열쇠 끝을 살펴본다", "열쇠 끝이 검게 그을려 있다. 손잡이는 손때로 반질반질하다. 삼 년 동안 매일 쥐고 있었던 손때다."],
+    memo: ["뒷면을 본다", "뒷면은 비어 있다. 네 귀퉁이에 테이프 자국이 겹겹이 남았다. 누군가 이걸 몇 번이고 떼었다 다시 붙였다."],
+    alarm_log: ["아래쪽 기록을 읽는다", "해제 기록 아래로 줄이 이어진다. '9F 연기 감지 · 수신 안 됨'. 같은 줄이 종이 끝까지 반복된다. 기계는 계속 알리고 있었다. 아무도 듣지 않았을 뿐."],
+    backup_note: ["딱지를 들춰 본다", "딱지 아래 서버 몸체에 먼지 하나 없다. 기계실에서 이것만 이렇게 깨끗하다. 누군가 이 기계만은 매일 닦아 왔다."],
+    last_words: ["파일 정보를 본다", "촬영 시각 02:13. 첫 신고보다 1분 앞이다. 마지막 몇 초는 화면이 하얗다."],
+  };
+  for (const id in extra) if (CLUES[id] && !CLUES[id].inspect) CLUES[id].inspect = { label: extra[id][0], text: extra[id][1] };
+})();
+
+// ================= 숨은 이야기 (맞는 단서를 맞는 사람에게 내밀면) =================
+// 처음 내밀면 이야기 + '숨은 이야기 n/8' 알림, 두 번째부터는 짧은 반응.
+const STORIES_TOTAL = 8;
+function hiddenStory(id, lines, again, extra) {
+  return [
+    when((s) => on(s, "story:" + id), ...again),
+    when((s) => !on(s, "story:" + id), ...lines, flag("story:" + id), ...(extra || []),
+      sys((s) => `숨은 이야기 ${storiesFound(s)} / ${STORIES_TOTAL}`)),
+  ];
+}
+function addStory(hubIds, key, lines) {
+  for (const sid in SCENES) for (const L of SCENES[sid].lines)
+    if (L.t === "hub" && hubIds.includes(L.cfg.id)) { L.cfg.present = L.cfg.present || {}; L.cfg.present[key] = lines; }
+}
+
+// 2장 · 도윤 · 거울의 글씨
+addStory(["c2"], "mirror_words@1", hiddenStory("doyun", [
+  say(1, "거짓말쟁이 아홉? 웃기는군. 나는 거짓말 안 했어. 가게 하는 거, 맞으니까."),
+  n("도윤이 거울 쪽을 흘끗 본다. 그리고 묻지도 않은 말을 잇는다."),
+  say(1, "위층 세 든 놈들이 밤마다 비상문을 열어 두고 담배를 피웠어. 그 문으로 물건이 빠져나갔고. 없어지면 누가 물어 주나? 내가 물어 줘."),
+  say(1, "그래서 막았지. 누구라도 그랬을 거야."),
+  n("막았다. 무엇을, 어떻게. 도윤은 거기서 입을 닫는다."),
+  think("가게 위층에 세입자가 있다. 가게 주인이 아니라, 건물 주인의 말투다."),
+], [say(1, "그 얘긴 끝났어.")]));
+
+// 5장 · 혜리 · 혜리의 붕대 (점검원 정체가 드러난 뒤에만 이야기)
+addStory(["c5"], "hyeri_bandage@2", [
+  when((s) => s.jobs[2] !== "소방 점검원", say(2, "…오래 쉬었어요. 손이 굳었나 보죠."), n("혜리가 손을 등 뒤로 감춘다.")),
+  when((s) => s.jobs[2] === "소방 점검원", ...hiddenStory("hyeri", [
+    n("혜리가 붕대를 한참 내려다본다."),
+    say(2, "붕대 감는 거요, 영상 보고 배웠어요. 간호사 흉내라도 내야 여기서 쓸모 있어 보일 것 같아서."),
+    say(2, "그날도 비슷했어요. 청람빌딩 점검 날. 건물주가 커피 두 잔을 들고 로비로 내려왔어요. 점검표는 이미 다 채워져 있었고요."),
+    say(2, "'바쁘실 텐데 서명만 해 주시죠.' 저는 커피를 마셨어요. 따뜻했어요. 그리고 서명했어요."),
+    say(2, "9층은 올라가 보지도 않았어요. 그 커피 맛이 아직도 기억나요."),
+  ], [say(2, "그만 봐요. 그 매듭, 나도 알아요.")])),
+]);
+
+// 7장 · 미정 · 재경의 수첩
+addStory(["c7"], "jaekyung_note@6", hiddenStory("mijeong", [
+  n("미정이 수첩의 글씨를 한참 들여다본다. 칸을 나눈 버릇, 시각을 분 단위까지 적는 버릇."),
+  say(6, "…이 사람, 그때 그 형사네요. 청람빌딩 사건 담당."),
+  say(6, "내가 원고를 고친 날, 오후 네 시쯤 모르는 번호로 전화가 왔어요. 그 사람도 같은 날 전화를 받았다고 들었어요. 손 떼라는."),
+  say(6, "같은 번호였을 거예요. 그런 전화는 늘 같은 데서 오니까."),
+  think("누군가 같은 날, 같은 번호로, 두 사람에게 전화를 걸었다."),
+], [say(6, "그 얘긴 그 형사한테 직접 물어봐요.")]));
+
+// 7~9장 · 현 · 찢어진 기사
+addStory(["c7", "c8", "c8b", "c9"], "article@8", hiddenStory("hyun", [
+  n("현이 기사 초안의 한 줄을 손가락으로 짚는다. '새벽 2시 14분 첫 신고.'"),
+  say(8, "…이거 저예요. 2시 14분."),
+  say(8, "근데요, 저 그 전부터 보고 있었어요. 2시 5분쯤. 9층 창문에서 연기가 새는 거."),
+  say(8, "오토바이 세우고… 휴대폰을 꺼냈어요. 신고하려고요. 근데 손이 먼저 녹화 버튼을 눌렀어요. 이런 거 올리면 조회수 나오니까."),
+  say(8, "9분이요. 9분 동안 찍었어요. 그러다 창문에서 손이 보여서, 그제야 전화했어요."),
+  n("현이 얼굴을 무릎에 묻는다."),
+  think("9분. 그 9분 동안 서율은 아직 거기 있었다."),
+], [say(8, "…그 얘기 또 하지 마요. 제발.")]));
+
+// 8장 · 태석 · 청람빌딩 화재 (정체가 드러나기 전)
+addStory(["c8", "c8b"], "fire@3", hiddenStory("taeseok", [
+  n("태석이 단서를 보고도 한참 말이 없다. 그러다 엉뚱한 얘기를 꺼낸다."),
+  say(3, "택시 하기 전엔 밤일을 했소. 밤에 앉아만 있는 일. 잠 안 오게 하려고 소주를 한 잔씩 했지."),
+  say(3, "한 잔이면 괜찮았소. 그날은… 춥길래 두 잔."),
+  n("태석의 손이 셔츠 속 쇠줄을 찾아 쥔다."),
+  say(3, "깨 보니 사이렌 소리였소. 그게 다요."),
+], [say(3, "그만하시오. 늙은이 술 얘기가 뭐 재밌다고.")]));
+
+// 8장 · 소라 · 청람빌딩 화재 (정체가 드러난 뒤) — 신뢰 +1
+addStory(["c8", "c8b", "c9"], "fire@4", [
+  when((s) => s.jobs[4] !== "청람빌딩 9층 인턴", say(4, "…몰라요. 저 그런 데 몰라요."), n("소라의 눈이 젖어 있다.")),
+  when((s) => s.jobs[4] === "청람빌딩 9층 인턴", ...hiddenStory("sora", [
+  n("소라가 이번에는 피하지 않는다."),
+  say(4, "그날 서율 씨가 저를 한 번 불렀어요. 뛰어가는 제 등 뒤에서."),
+  say(4, "그게 '이쪽!'이었는지 '가!'였는지, 삼 년째 모르겠어요. 연기 때문에 잘 안 들렸어요."),
+  say(4, "'이쪽'이었으면 저는 서율 씨를 버린 거고, '가'였으면 서율 씨가 저를 보내 준 거예요."),
+  say(4, "매일 밤 둘 중 하나를 골라요. 어떤 날은 이쪽, 어떤 날은 가."),
+  think("서율이라면. 서율이라면 뭐라고 했을까."),
+  say(7, "…'가'였을 거예요. 걔는 그런 애였어요."),
+  n("소라가 처음으로 서진의 얼굴을 똑바로 본다."),
+], [say(4, "…고마워요. 그 말, 계속 생각하고 있어요.")], [trust(4, 1)])),
+]);
+
+// 9~10장 · 재경 · 수사 종결 지시서
+addStory(["c9", "c10"], "close_order@10", hiddenStory("jaekyung", [
+  n("재경이 종이를 받아 들고, 접힌 자국을 손톱으로 천천히 편다."),
+  say(10, "사건 받은 지 이틀째 되는 날이었습니다. 비상구 체인 사진을 막 현상해 왔을 때요."),
+  say(10, "과장님이 이걸 책상에 올려 두고 나가셨습니다. 한 시간 뒤 모르는 번호로 전화가 왔고요. '좋은 소식이 있을 겁니다.'"),
+  say(10, "다음 달, 제 명예퇴직 서류가 아무 말 없이 처리됐습니다. 연금 한 푼 깎이지 않고요."),
+  say(10, "체인 사진은 제 서랍에 아직 있어요. 삼 년 동안 한 번도 안 꺼내 봤습니다."),
+], [say(10, "제가 할 얘기는 다 했습니다.")]));
+
+// 10장 · 승호 · 승호의 휴대폰
+addStory(["c10"], "seungho_phone@5", hiddenStory("seungho", [
+  n("승호가 고정된 메시지를 내려다본다. '오늘 밤엔 경보기를 꺼 두세요.'"),
+  say(5, "이 번호요. 투자 계약서 맨 끝에 있던 담당자 연락처예요."),
+  say(5, "서버 부하 테스트라고 했어요. 경보기가 오작동하면 데이터가 날아간다고. 하룻밤만 꺼 두라고."),
+  say(5, "이상하다고 생각했어요. 근데 그 돈이 없으면 회사가 한 달도 못 버텼어요."),
+  say(5, "그래서 믿기로 했어요. 테스트라는 말을. 지금도… 믿고 싶어요."),
+], [say(5, "더 할 말 없습니다.")]));
+
+</script>
+<script>
+// 《열 개의 침대》 퍼즐 시험장 (개발용, 엔딩 도감에서 열 수 있음). 실제 게임의 퍼즐 설정(PZ)을 그대로 불러온다.
+"use strict";
+
+PZ.P1 = SCENES["C1-P1"].lines[0].cfg;
+const LAB_NAMES = {
+  P1: "내 침대 찾기 (논리 배치)", P2: "김 서린 거울 (환경 조작)", P3: "거짓 자기소개 (진술 반박)", P4: "표의 흐름 (투표 추리)",
+  P5: "그 사이의 20분 (시간표)", P6: "물 나누기 (저울 계산)", P7: "방송 녹취록 (세로 읽기)", P8: "찢어진 기사 (조각 맞추기)",
+  P9: "거울 뒤 배선 (선 잇기)", P10: "한영 메모 (글자 변환)", P11: "백승호 대질 (증거 반박 3회)", P12: "보안 질문 (기억 확인)",
+  P13: "영상 파일 정렬 (순서 재배열)",
+};
+// 시험장에서 단서 반박 퍼즐을 풀 수 있게, 퍼즐에 쓰이는 단서를 모두 쥐여 준다.
+const LAB_CLUES = Object.keys(CLUES).filter((id) => !CLUES[id].secret && !CLUES[id].trace);
+
+scene("LAB", [
+  place("퍼즐 시험장"),
+  sys("개발용 시험장입니다. 실제 게임의 퍼즐 13개와 연출을 바로 눌러 볼 수 있어요. 여기서 본 엔딩은 도감에 남지 않습니다."),
+  call((s) => { s.ch = s.ch || 1; s.flags.introduced = true; for (const id of LAB_CLUES) if (!s.clues[id]) { s.clues[id] = { used: false }; s.order.push(id); } }),
+  go("LAB-HUB"),
+]);
+scene("LAB-HUB", [
+  hub({
+    id: "lab",
+    goal: "퍼즐과 연출 시험",
+    hints: ["퍼즐 안에서 [힌트]를 누르면 3단계 힌트를 볼 수 있어요.", "[가방]에서 단서를 사람에게 내밀어 볼 수 있어요.", "엔딩 선택 미리보기에서 숨은 엔딩 조건을 확인할 수 있어요."],
+    spots: [
+      ...Object.keys(LAB_NAMES).map((k) => ({ id: "L" + k, label: k + " " + LAB_NAMES[k],
+        lines: [puzzle(Object.assign({}, PZ[k], { id: "LAB-" + k, leave: true, ok: [sys("풀었습니다.")] }))] })),
+      { id: "fx-cast", label: "연출: 진행자 방송", lines: [fx("static"), cast("자, 그럼 정리해 볼까요."), cast("다음 고해까지 남은 시간은… 알려 드리지 않겠습니다.")] },
+      { id: "fx-elim", label: "연출: 탈락", lines: [n("문 너머에서 짧은 소리. 그리고 정적."), elim(1, "vote"), fx("flash"), n("01이 붉게 꺼진다. 아무도 그 문을 보지 않는다.")] },
+      { id: "fx-job", label: "연출: 정체 판명", lines: [n("태석이 셔츠 목깃을 움켜쥔다."), job(3, "청람빌딩 경비원"), n("태석의 얼굴이 무너진다.")] },
+      { id: "fx-trust", label: "소라 신뢰도 +1", lines: [trust(4, 1), sys("소라의 신뢰가 쌓였습니다.")] },
+      { id: "secret-all", label: "숨은 단서·기업 흔적 모두 얻기", lines: [clue("s_habit"), clue("s_acrostic"), clue("s_band7"), clue("s_wiring"), clue("s_memo"), clue("t_contract"), clue("t_payment"), clue("t_message"), clue("t_logo")] },
+      { id: "vote", label: "고해 지목 미리보기 (5번이 정답)", lines: [confession("고해 시간입니다. 한 명을 지목하십시오.", [5], "LAB-HUB")] },
+      { id: "ending", label: "13장 엔딩 선택 미리보기", lines: [go("LAB-13")] },
+    ],
+    exits: [{ id: "title", label: "시험장 나가기 (리타이어 엔딩)", lines: [call((s) => { s.retiredAt = 1; }), go("END-RETIRE")] }],
+    present: {
+      "doyun_watch@1": [say(1, "…그 얘기는 그만합시다.")],
+    },
+  }),
+]);
+scene("LAB-13", [
+  cast("당신에게는 문을 열어 드릴 수 있습니다."),
+  choice([
+    { label: "혼자 나간다", lines: [go("END-SOLO")] },
+    { label: "모두를 데리고 나가겠다", cond: ENDING_RULES.together, lines: [go("END-TOGETHER")] },
+    { label: "온, 이제 내가 네 주인이야", cond: ENDING_RULES.master, lines: [go("END-MASTER")] },
+    { label: "이들에게 지시한 사람은 누구지?", cond: ENDING_RULES.corp, lines: [go("END-CORP")] },
+    { label: "(조건 확인) 같이 탈출: 소라 신뢰 3 + 소라·현 생존 / 숨은 단서 5 / 기업 흔적 4", lines: [go("LAB-HUB")] },
+  ]),
+]);
+
+</script>
+<script>
+// 《열 개의 침대》 사진 목록. 파일은 img/ 폴더(빌드 때 dist/img 로 복사). 없는 사진은 그냥 글만 나온다.
+const IMG = {
+  title: "img/title.webp",
+  place: { // 상단 장소 이름 → 배경 사진
+    "흰 방": "img/place-white.webp",
+    "샤워실": "img/place-shower.webp",
+    "창고": "img/place-storage.webp",
+    "기계실": "img/place-machine.webp",
+    "관제실": "img/place-control.webp",
+    "문 앞": "img/place-door.webp",
+  },
+  end: { // 리타이어는 탈락 사진을 같이 쓴다 (사용자 결정 12/14)
+    solo: "img/end-solo.webp", together: "img/end-together.webp", retire: "img/end-out.webp",
+    out: "img/end-out.webp", master: "img/end-master.webp", corp: "img/end-corp.webp",
+  },
+  item: { // 가방의 물건 (kind: "item") 14개
+    band: "img/item-band.webp", rules: "img/item-rules.webp", ration: "img/item-ration.webp",
+    transcript: "img/item-transcript.webp", article: "img/item-article.webp", receipt: "img/item-receipt.webp",
+    sora_card: "img/item-sora-card.webp", key: "img/item-key.webp", memo: "img/item-memo.webp",
+    close_order: "img/item-close-order.webp", seungho_phone: "img/item-seungho-phone.webp",
+    jaekyung_note: "img/item-jaekyung-note.webp", eunbi_note: "img/item-eunbi-note.webp", last_words: "img/item-last-words.webp",
+  },
+};
+
+</script>
+<script>
+// 연출: 화면 효과 + 분위기용 효과음 (Web Audio로 직접 만든 소리. 파일 없음, 퍼즐에는 쓰지 않음)
+"use strict";
+
+const FX = (() => {
+  let ctx = null, master = null, drone = null;
+  let enabled = true;
+
+  function audio() {
+    if (!enabled) return null;
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0.5;
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+  function noiseBuffer(sec) {
+    const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return b;
+  }
+
+  // 낮게 깔리는 웅웅거림 (형광등 + 환기구)
+  function startDrone() {
+    const a = audio();
+    if (!a || drone) return;
+    const g = a.createGain(); g.gain.value = 0; g.connect(master);
+    const o1 = a.createOscillator(); o1.type = "sawtooth"; o1.frequency.value = 55;
+    const o2 = a.createOscillator(); o2.type = "sine"; o2.frequency.value = 110.6;
+    const lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 180;
+    const lfo = a.createOscillator(); lfo.frequency.value = 0.07;
+    const lg = a.createGain(); lg.gain.value = 60; lfo.connect(lg); lg.connect(lp.frequency);
+    const n = a.createBufferSource(); n.buffer = noiseBuffer(2); n.loop = true;
+    const nf = a.createBiquadFilter(); nf.type = "bandpass"; nf.frequency.value = 900; nf.Q.value = 0.6;
+    const ng = a.createGain(); ng.gain.value = 0.04;
+    o1.connect(lp); o2.connect(lp); lp.connect(g); n.connect(nf); nf.connect(ng); ng.connect(g);
+    [o1, o2, lfo, n].forEach((x) => x.start());
+    g.gain.linearRampToValueAtTime(0.09, a.currentTime + 4);
+    drone = { g, nodes: [o1, o2, lfo, n] };
+  }
+  function stopDrone() {
+    if (!drone || !ctx) return;
+    const d = drone; drone = null;
+    d.g.gain.linearRampToValueAtTime(0, ctx.currentTime + 1);
+    setTimeout(() => d.nodes.forEach((x) => { try { x.stop(); } catch (e) { /* 이미 멈춤 */ } }), 1200);
+  }
+  // 방송 직전 지직거림
+  function staticBurst(len) {
+    const a = audio(); if (!a) return;
+    const s = a.createBufferSource(); s.buffer = noiseBuffer(len || 0.5);
+    const f = a.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 1400;
+    const g = a.createGain(); g.gain.value = 0.0001;
+    const t = a.currentTime;
+    g.gain.exponentialRampToValueAtTime(0.16, t + 0.03);
+    g.gain.setValueAtTime(0.02, t + 0.12); g.gain.setValueAtTime(0.14, t + 0.2);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (len || 0.5));
+    s.connect(f); f.connect(g); g.connect(master); s.start();
+  }
+  // 탈락: 낮은 쿵 + 짧은 전자음
+  function thud() {
+    const a = audio(); if (!a) return;
+    const t = a.currentTime;
+    const o = a.createOscillator(); o.type = "sine";
+    o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(32, t + 0.8);
+    const g = a.createGain(); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 1.3);
+    const b = a.createOscillator(); b.type = "square"; b.frequency.value = 880;
+    const bg = a.createGain(); bg.gain.setValueAtTime(0.0001, t + 0.9);
+    bg.gain.exponentialRampToValueAtTime(0.05, t + 0.92); bg.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+    b.connect(bg); bg.connect(master); b.start(t + 0.9); b.stop(t + 1.6);
+  }
+  // 단서를 얻었을 때 아주 작은 딸깍
+  function tick() {
+    const a = audio(); if (!a) return;
+    const t = a.currentTime;
+    const o = a.createOscillator(); o.type = "triangle"; o.frequency.value = 1320;
+    const g = a.createGain(); g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.15);
+  }
+
+  function bodyPulse(cls, ms) {
+    document.body.classList.remove(cls);
+    void document.body.offsetWidth;
+    document.body.classList.add(cls);
+    setTimeout(() => document.body.classList.remove(cls), ms);
+  }
+  function flash() {
+    const el = document.getElementById("flash");
+    el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+    thud();
+    if (navigator.vibrate) try { navigator.vibrate([60, 80, 160]); } catch (e) { /* 무시 */ }
+  }
+
+  return {
+    set enabled(v) { enabled = !!v; if (!enabled) stopDrone(); },
+    get enabled() { return enabled; },
+    startDrone, stopDrone, staticBurst, thud, tick,
+    play(name) {
+      switch (name) {
+        case "flash": flash(); break;
+        case "shake": bodyPulse("shake", 520); break;
+        case "static": bodyPulse("static", 900); staticBurst(0.6); break;
+        case "dark": bodyPulse("dark", 2700); break;
+        default: break;
+      }
+    },
+  };
+})();
+
+</script>
+<script>
+// 퍼즐 입력 화면 13가지. 각 함수는 (root, cfg, api) 를 받아 root 안에 화면을 그린다.
+// api.submit(answer) → 맞으면 true (창은 ui.js 가 닫음) / api.msg(text, ok) / api.clues() → 가진 단서 id 목록
+"use strict";
+
+const PZ_UI = (() => {
+  const h = (tag, attrs, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === "class") el.className = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) if (kid != null) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    return el;
+  };
+  // "~~글자~~" 를 줄 그은 글씨로 바꾼다
+  const rich = (t) => String(t).split(/(~~[^~]+~~)/).filter(Boolean).map((part) => part.startsWith("~~") ? h("s", { class: "struck" }, part.slice(2, -2)) : part);
+  const rc = (el, ...k) => el.replaceChildren(...k.flat().filter((x) => x != null));
+  const btn = (label, on, cls) => h("button", { type: "button", class: cls || "", onclick: on }, label);
+  const rulesBox = (rules) => (rules && rules.length ? h("ol", { class: "pzRules" }, rules.map((r) => h("li", {}, r))) : null);
+  const submitRow = (...b) => h("div", { class: "pzBtns" }, ...b);
+
+  // ---- 배정 (P1 침대, P4 투표 등): 칸마다 값 하나 ----
+  function assign(root, c, api) {
+    const val = {};
+    if (c.layout === "beds") return beds(root, c, api, val);
+    const slotLabel = c.slotLabel || ((k) => k);
+    const valueLabel = c.valueLabel || ((v) => v);
+    const wrap = h("div", { class: "assign" });
+    const draw = () => {
+      rc(wrap, ...c.slots.map((k) => h("div", { class: "aRow" },
+        h("span", {}, slotLabel(k)),
+        h("div", { class: "opts" }, c.values.map((v) => btn(valueLabel(v), () => { val[k] = v; draw(); }, val[k] === v ? "on" : ""))))));
+    };
+    draw();
+    root.append(rulesBox(c.rules), wrap, submitRow(btn("확인", () => {
+      if (c.slots.some((k) => val[k] === undefined)) return api.msg("아직 비어 있는 칸이 있어요.");
+      api.submit(Object.assign({}, val));
+    }, "go")));
+  }
+  function beds(root, c, api, val) {
+    let pick = null;
+    const room = h("div", { class: "bedroom" });
+    const pad = h("div", { class: "numPad" });
+    const draw = () => {
+      const row = (pre) => h("div", { class: "bedRow" }, [1, 2, 3, 4, 5].map((i) => {
+        const k = pre + i;
+        return btn(val[k] || "?", () => { pick = k; draw(); }, "bed" + (val[k] ? "" : " empty") + (pick === k ? " pick" : ""));
+      }));
+      rc(room, 
+        h("span", { class: "wallTag tagTop" }, "벽 · 스피커는 윗줄 가운데 위"),
+        h("span", { class: "wallTag tagLeft" }, "창고 문"),
+        row("A"), row("B"),
+        h("span", { class: "wallTag tagRight" }, "샤워실 문"),
+        h("span", { class: "wallTag tagBottom" }, "거울"));
+      const usedBy = {};
+      for (const [k, v] of Object.entries(val)) usedBy[v] = k;
+      rc(pad, ...c.values.map((v) => btn(v, () => {
+        if (!pick) return api.msg("먼저 침대를 누르세요.");
+        if (usedBy[v]) delete val[usedBy[v]];
+        val[pick] = v; pick = null; api.msg(""); draw();
+      }, usedBy[v] ? "taken" : "")));
+      pad.classList.toggle("hidden", !pick);
+    };
+    draw();
+    root.append(rulesBox(c.rules), room, pad, submitRow(
+      btn("모두 지우기", () => { for (const k of Object.keys(val)) delete val[k]; pick = null; draw(); }),
+      btn("이 배치로 확인", () => {
+        if (c.slots.some((k) => !val[k])) return api.msg("열 개를 모두 채워야 해요.");
+        api.submit(Object.assign({}, val));
+      }, "go")));
+  }
+
+  // ---- 시간표 (P5) ----
+  function grid(root, c, api) {
+    const val = {};
+    const rowLabel = c.rowLabel || ((k) => k);
+    const wrap = h("div", { class: "assign" });
+    const draw = () => rc(wrap, 
+      h("div", { class: "aRow" }, h("span", { class: "roundTag" }, "시각"), h("span", { class: "roundTag" }, (c.times || []).join(" · "))),
+      ...c.rows.map((k) => h("div", { class: "aRow" }, h("span", {}, rowLabel(k)),
+        h("div", { class: "opts" }, c.cols.map((v) => btn(v, () => { val[k] = v; draw(); }, val[k] === v ? "on" : ""))))));
+    draw();
+    root.append(rulesBox(c.rules), wrap, submitRow(btn("시간표 확정", () => {
+      if (c.rows.some((k) => !val[k])) return api.msg("모든 사람의 자리를 채우세요.");
+      api.submit(Object.assign({}, val));
+    }, "go")));
+  }
+
+  // ---- 환경 조작 (P2) ----
+  function env(root, c, api) {
+    const st = Object.assign({}, c.start);
+    const mirror = h("div", { class: "mirror" }, c.reveal || "7");
+    const ctl = h("div", { class: "assign" });
+    const draw = () => rc(ctl, ...c.controls.map((x) => h("div", { class: "aRow" }, h("span", {}, x.label),
+      h("div", { class: "opts" }, x.options.map((o) => btn(o, () => { st[x.id] = o; mirror.classList.remove("fog"); draw(); }, st[x.id] === o ? "on" : ""))))));
+    draw();
+    root.append(mirror, ctl, submitRow(btn("기다리기", () => {
+      if (api.submit(Object.assign({}, st), true)) { mirror.classList.add("fog"); }
+    }, "go")));
+  }
+
+  // ---- 물통 (P6) ----
+  function jugs(root, c, api) {
+    let v = c.start.slice(), sel = null, moves = 0;
+    const box = h("div", { class: "jugs" });
+    const info = h("p", { class: "scale" });
+    const maxCap = Math.max(...c.caps);
+    const draw = () => {
+      rc(box, ...c.caps.map((cap, i) => {
+        const jug = h("div", { class: "jug", style: `height:${40 + 110 * cap / maxCap}px` },
+          h("span", { class: "lab" }, cap + "L" + (i === 0 ? " · 저울" : "")),
+          h("div", { class: "water", style: `height:${(v[i] / cap) * 100}%` }));
+        return h("div", { class: "jugBox" + (sel === i ? " sel" : "") }, jug, h("div", { class: "amt" }, v[i] + "L"),
+          btn(sel === null ? "이 통에서 붓기" : sel === i ? "취소" : "여기에 붓기", () => {
+            if (sel === null) { if (!v[i]) return api.msg("빈 통이에요."); sel = i; api.msg(""); }
+            else if (sel === i) sel = null;
+            else {
+              const amt = Math.min(v[sel], c.caps[i] - v[i]);
+              v[sel] -= amt; v[i] += amt; sel = null; moves++;
+            }
+            draw();
+          }));
+      }));
+      info.textContent = "옮겨 부은 횟수 " + moves;
+    };
+    draw();
+    root.append(box, info, submitRow(
+      btn("처음으로", () => { v = c.start.slice(); sel = null; moves = 0; draw(); api.msg(""); }),
+      btn("저울에 올리기", () => api.submit(v.slice()), "go")));
+  }
+
+  // ---- 순서 (P8, P13): 두 개를 눌러 자리 바꾸기 ----
+  function order(root, c, api) {
+    const cur = c.shuffle.slice();
+    let pick = null;
+    const byId = Object.fromEntries(c.pieces.map((p) => [p.id, p]));
+    const list = h("div", { class: "order" + (c.layout === "files" ? " files" : "") });
+    const draw = () => rc(list, ...cur.map((id, i) => btn([h("span", { class: "k" }, String(i + 1)), h("span", {}, rich(byId[id].text))], () => {
+      if (pick === null) pick = i;
+      else { [cur[pick], cur[i]] = [cur[i], cur[pick]]; pick = null; }
+      draw();
+    }, pick === i ? "pick" : "")));
+    draw();
+    root.append(list, submitRow(btn("이 순서로 확인", () => api.submit(cur.slice()), "go")));
+  }
+
+  // ---- 선 잇기 (P9) ----
+  function wires(root, c, api) {
+    const link = {};
+    let pick = null;
+    const L = h("div", { class: "col" }), R = h("div", { class: "col" });
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    const mid = h("div", {}, svg);
+    const wrap = h("div", { class: "wires" }, L, mid, R);
+    const colors = ["#a35a5a", "#a39a5a", "#5a7ea3", "#7a5aa3", "#5aa37a"];
+    const draw = () => {
+      rc(L, ...c.left.map((x) => btn(x.label + (link[x.id] ? " →" : ""), () => { pick = x.id; draw(); }, pick === x.id ? "pick" : "")));
+      rc(R, ...c.right.map((y) => btn(y.label, () => {
+        if (!pick) return api.msg("왼쪽 전선부터 누르세요.");
+        for (const k of Object.keys(link)) if (link[k] === y.id) delete link[k];
+        link[pick] = y.id; pick = null; api.msg(""); draw();
+      })));
+      requestAnimationFrame(() => {
+        const H = Math.max(L.offsetHeight, 10);
+        svg.setAttribute("viewBox", `0 0 60 ${H}`); svg.style.height = H + "px";
+        rc(svg, );
+        c.left.forEach((x, i) => {
+          if (!link[x.id]) return;
+          const j = c.right.findIndex((y) => y.id === link[x.id]);
+          const a = L.children[i], b = R.children[j];
+          const y1 = a.offsetTop + a.offsetHeight / 2 - L.offsetTop, y2 = b.offsetTop + b.offsetHeight / 2 - R.offsetTop;
+          const p = document.createElementNS(svgNS, "path");
+          p.setAttribute("d", `M0 ${y1} C30 ${y1} 30 ${y2} 60 ${y2}`);
+          p.setAttribute("stroke", colors[i % colors.length]); p.setAttribute("stroke-width", "3"); p.setAttribute("fill", "none");
+          svg.append(p);
+        });
+      });
+    };
+    draw();
+    root.append(rulesBox(c.rules), wrap, submitRow(
+      btn("모두 풀기", () => { for (const k of Object.keys(link)) delete link[k]; draw(); }),
+      btn("전원 넣기", () => {
+        if (c.left.some((x) => !link[x.id])) return api.msg("이어지지 않은 전선이 있어요.");
+        api.submit(Object.assign({}, link));
+      }, "go")));
+  }
+
+  // ---- 글자 입력 (P7, P10) ----
+  const KEYS = [["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"], ["a", "s", "d", "f", "g", "h", "j", "k", "l"], ["z", "x", "c", "v", "b", "n", "m"]];
+  function input(root, c, api) {
+    if (c.layout === "transcript" && c.lines) root.append(h("pre", { class: "transcript" }, c.lines.join("\n")));
+    if (c.layout === "keyboard") root.append(h("div", { class: "kbd", "aria-label": "두벌식 자판" },
+      KEYS.map((row) => h("div", {}, row.map((k) => h("span", {}, k.toUpperCase(), h("i", {}, QWERTY_TO_JAMO[k])))))));
+    const inp = h("input", { class: "pzIn", type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: c.placeholder || "답을 입력하세요", enterkeyhint: "done" });
+    const go = () => { if (!inp.value.trim()) return api.msg("답을 입력하세요."); api.submit(inp.value); };
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+    root.append(inp, submitRow(btn("확인", go, "go")));
+    setTimeout(() => inp.focus(), 50);
+  }
+
+  // ---- 연속 질문 (P12) ----
+  function quiz(root, c, api) {
+    const got = [];
+    let i = 0;
+    const box = h("div", { class: "pz" });
+    const draw = () => {
+      const q = c.questions[i];
+      const inp = h("input", { class: "pzIn", type: "text", autocomplete: "off", enterkeyhint: "done" });
+      const go = () => {
+        if (!inp.value.trim()) return;
+        if (!checkText(inp.value, q.answers, q.kind || "loose")) return api.msg(c.wrong || "틀렸다.");
+        got[i] = inp.value; i++; api.msg("");
+        if (i >= c.questions.length) api.submit(got.slice());
+        else draw();
+      };
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+      rc(box, h("p", { class: "roundTag" }, `질문 ${i + 1} / ${c.questions.length}`),
+        h("p", { class: "sheetP", style: "color:var(--ink);font-family:var(--serif);font-size:16px" }, q.q), inp, submitRow(btn("대답하기", go, "go")));
+      setTimeout(() => inp.focus(), 50);
+    };
+    draw();
+    root.append(box);
+  }
+
+  // ---- 진술 반박 (P3, P11): 말 하나 + 단서 하나 ----
+  function testimony(root, c, api) {
+    const done = [];
+    let r = 0, stmt = null, clueId = null;
+    const box = h("div", { class: "pz" });
+    const draw = () => {
+      const R = c.rounds[r];
+      const own = api.clues().filter((id) => !c.pool || c.pool.includes(id));
+      rc(box, 
+        c.rounds.length > 1 ? h("p", { class: "roundTag" }, `반박 ${r + 1} / ${c.rounds.length}`) : null,
+        h("div", { class: "stmts" }, R.statements.map((st, i) => btn([h("span", { class: "who" }, PEOPLE[st.who] ? PEOPLE[st.who].name : st.who), st.text], () => { stmt = i; draw(); }, stmt === i ? "pick" : ""))),
+        h("p", { class: "secTitle" }, "내밀 단서"),
+        h("div", { class: "list" }, own.map((id) => btn([h("b", {}, CLUES[id].name)], () => { clueId = id; draw(); }, "clueItem" + (clueId === id ? " sel" : "")))),
+        submitRow(btn("이 말에 이 단서를 내민다", () => {
+          if (stmt === null && R.stmt !== undefined) return api.msg("먼저 거짓이 섞인 말을 고르세요.");
+          if (!clueId) return api.msg("내밀 단서를 고르세요.");
+          const a = { stmt: R.statements.length === 1 ? 0 : stmt, clue: clueId };
+          if (!checkRound(R, a)) { api.msg(c.wrong || "통하지 않았다."); return; }
+          done.push(a); r++; stmt = null; clueId = null;
+          if (r >= c.rounds.length) api.submit(done.slice());
+          else { api.msg("통했다. 상대의 표정이 흔들린다.", true); draw(); }
+        }, "go")));
+    };
+    draw();
+    root.append(box);
+  }
+
+  return { assign, grid, env, jugs, order, wires, input, quiz, testimony };
+})();
+
+</script>
+<script>
+// 화면: 진행기(Runner)가 돌려주는 사건을 받아 그리고, 플레이어의 응답을 돌려준다.
+"use strict";
+
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const h = (tag, attrs, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === "class") el.className = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) if (kid != null) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    return el;
+  };
+  const btn = (label, on, cls) => h("button", { type: "button", class: cls || "", onclick: on }, label);
+  const rc = (el, ...k) => el.replaceChildren(...k.flat().filter((x) => x != null));
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // ---------- 저장 ----------
+  const KEY = "tenbeds.v1";
+  const store = (() => {
+    let d;
+    try { d = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { d = {}; }
+    d.chapters = d.chapters || {};
+    d.endings = d.endings || {};
+    d.opts = Object.assign({ sound: true, speed: 22 }, d.opts || {});
+    return {
+      d,
+      write() { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* 사생활 보호 모드 등 */ } },
+    };
+  })();
+  FX.enabled = store.d.opts.sound;
+
+  // ---------- 상태 ----------
+  let R = null;        // Runner
+  let gen = 0;         // 진행 흐름 번호 (리타이어 등으로 흐름을 끊을 때 증가)
+  let tapResolve = null;
+  let typing = null;   // { finish() }
+  let lab = false;
+
+  // ---------- 타이틀 ----------
+  function showTitle() {
+    gen++;
+    closeSheet(); $("card").classList.add("hidden");
+    $("game").classList.add("hidden");
+    $("title").classList.remove("hidden");
+    FX.stopDrone();
+    $("btnContinue").classList.toggle("hidden", !store.d.save);
+    setScene(null, false);
+    if (IMG.title) $("titleBg").style.backgroundImage = `url("${IMG.title}")`;
+    const seen = Object.keys(ENDINGS).filter((k) => store.d.endings[k]).length;
+    $("endingCount").textContent = seen ? `본 엔딩 ${seen} / ${Object.keys(ENDINGS).length}` : "";
+  }
+  $("btnNew").onclick = () => {
+    if (store.d.save) confirmBox("새로 시작할까요?", "이어하던 기록이 지워집니다. 장별 기록과 엔딩 도감은 남습니다.", "지우고 새로 시작", () => start(null));
+    else start(null);
+  };
+  $("btnContinue").onclick = () => start(store.d.save);
+  $("btnBook").onclick = () => openBook();
+
+  // ---------- 장소 사진 ----------
+  // 장소가 바뀌면 사진이 잠깐 또렷하게 보였다가 글 뒤로 어둡게 가라앉는다. 사진 없는 곳은 비운다.
+  let sceneSrc = null;
+  function setScene(name, reveal) {
+    const src = (name && IMG.place[name]) || null;
+    const el = $("scene");
+    if (src === sceneSrc) return false;
+    sceneSrc = src;
+    el.classList.remove("on", "reveal");
+    if (!src) { el.style.backgroundImage = ""; return false; }
+    el.style.backgroundImage = `url("${src}")`;
+    void el.offsetWidth; // 애니메이션 다시 시작
+    el.classList.add(reveal && !lab ? "reveal" : "on");
+    return reveal && !lab;
+  }
+  async function revealPlace(name) {
+    if (!setScene(name, true)) return;
+    $("feed").classList.add("veiled");
+    await sleep(2200);
+    $("feed").classList.remove("veiled");
+  }
+  const preloadImgs = () => Object.values(IMG.place).forEach((u) => { const i = new Image(); i.src = u; });
+
+  // ---------- 게임 시작 ----------
+  function start(save, jumpTo) {
+    $("title").classList.add("hidden");
+    $("game").classList.remove("hidden");
+    rc($("feed"), );
+    rc($("actions"), );
+    lab = jumpTo === "LAB";
+    sceneSrc = null; setScene(null, false); preloadImgs();
+    R = new Runner(save);
+    R.onSave = (snap, chStart) => {
+      if (lab) return;
+      store.d.save = snap;
+      if (chStart) store.d.chapters[snap.state.ch] = snap;
+      store.write();
+    };
+    R.onEnd = (id) => {
+      if (!lab || id === "retire") store.d.endings[id] = store.d.endings[id] || Date.now();
+      if (!lab) delete store.d.save;
+      store.write();
+    };
+    if (jumpTo) R.jump(jumpTo);
+    else if (!save) { store.d.save = R.snapshot(); store.write(); }
+    if (save) { $("chLabel").textContent = chLabel(R.s.ch); $("place").textContent = R.s.place || ""; setScene(R.s.place, false); addLine({ t: "sys" }).querySelector(".body").textContent = "— 이어서 —"; }
+    drawBoard();
+    if (FX.enabled) FX.startDrone();
+    run();
+  }
+  const chLabel = (n) => (n ? `${n}장` : "");
+
+  // ---------- 생존자 판 ----------
+  function drawBoard(dying) {
+    rc($("board"), ...Object.keys(PEOPLE).map((k) => {
+      const b = +k;
+      const cls = ["band"];
+      if (b === ME) cls.push("me");
+      if (!R.s.alive[b]) cls.push("out");
+      if (dying === b) cls.push("dying");
+      return h("span", { class: cls.join(" "), title: whoLabel(b, R.s) + (R.s.alive[b] ? "" : " (탈락)") },
+        h("span", { class: "bn" }, String(b).padStart(2, "0")), h("span", { class: "bname" }, PEOPLE[b].name));
+    }));
+  }
+
+  // ---------- 본문 ----------
+  function addLine(L) {
+    const feed = $("feed");
+    for (const old of feed.querySelectorAll(".ln:not(.old)")) old.classList.add("old");
+    while (feed.children.length > 80) feed.firstChild.remove();
+    let el;
+    if (L.t === "say") {
+      const who = typeof L.who === "number" ? whoLabel(L.who, R.s) : L.who;
+      el = h("p", { class: "ln say" }, h("span", { class: "who" }, who), h("span", { class: "body" }));
+    } else if (L.t === "sys" && /^\d{2}$/.test(L.text)) {
+      el = h("p", { class: "ln sysBig" }, h("span", { class: "body" }));
+    } else {
+      el = h("p", { class: "ln " + L.t }, h("span", { class: "body" }));
+    }
+    feed.append(el);
+    return el;
+  }
+  // 줄 전체 자리를 먼저 잡고(보이지 않게) 스크롤을 내린 뒤, 그 자리에 글자를 찍는다
+  function typeLine(L) {
+    const el = addLine(L);
+    const body = el.querySelector(".body");
+    const text = L.text;
+    const speed = store.d.opts.speed * (L.t === "cast" ? 1.6 : 1);
+    const shown = h("span", {}), rest = h("span", { class: "ghost" }, text);
+    rc(body, shown, rest);
+    const f = $("feed");
+    const need = f.scrollHeight - f.clientHeight - f.scrollTop > 4;
+    scrollFeed();
+    if (!speed) { shown.textContent = text; rest.textContent = ""; return Promise.resolve(); }
+    if (L.t === "cast") el.classList.add("typing");
+    return new Promise((resolve) => {
+      let i = 0, timer = null;
+      const finish = () => { clearTimeout(timer); shown.textContent = text; rest.textContent = ""; el.classList.remove("typing"); typing = null; resolve(); };
+      typing = { finish };
+      const stepT = () => {
+        i++;
+        shown.textContent = text.slice(0, i);
+        rest.textContent = text.slice(i);
+        if (i >= text.length) return finish();
+        const ch = text[i - 1];
+        timer = setTimeout(stepT, /[.?!…]/.test(ch) ? speed * 9 : /[,]/.test(ch) ? speed * 4 : speed);
+      };
+      timer = setTimeout(stepT, need ? 320 : 0); // 스크롤이 끝난 다음 찍기 시작
+    });
+  }
+  function scrollFeed() { const f = $("feed"); f.scrollTop = f.scrollHeight; }
+  if (window.ResizeObserver) new ResizeObserver(scrollFeed).observe($("feed")); // 아래 버튼이 늘어나도 마지막 줄이 보이게
+  // '눌러서 계속'은 본문 위에 겹쳐 띄워서, 나타나고 사라질 때 본문이 움직이지 않게 한다
+  function waitTap() {
+    const t = $("tapHint");
+    t.style.bottom = ($("menubar").offsetHeight + $("actions").offsetHeight + 6) + "px";
+    t.classList.remove("hidden");
+    return new Promise((r) => { tapResolve = r; });
+  }
+  function tap() {
+    if (typing) { typing.finish(); return; }
+    if (tapResolve) { const r = tapResolve; tapResolve = null; $("tapHint").classList.add("hidden"); r(); }
+  }
+  $("feed").addEventListener("click", tap);
+  $("tapHint").addEventListener("click", tap);
+  document.addEventListener("keydown", (e) => {
+    if (!$("sheetWrap").classList.contains("hidden") || !$("confirmWrap").classList.contains("hidden")) {
+      if (e.key === "Escape") { closeSheet(); $("confirmWrap").classList.add("hidden"); }
+      return;
+    }
+    if (!$("card").classList.contains("hidden")) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("card").click(); } return; }
+    if ((e.key === "Enter" || e.key === " ") && !$("game").classList.contains("hidden") && document.activeElement.tagName !== "BUTTON") { e.preventDefault(); tap(); }
+  });
+
+  // ---------- 진행 루프 ----------
+  async function run() {
+    const my = ++gen;
+    const alive = () => my === gen;
+    setMenu(null);
+    try {
+      for (;;) {
+        if (!alive()) return;
+        const ev = R.next();
+        switch (ev.type) {
+          case "text":
+            await typeLine(ev.line);
+            if (!alive()) return;
+            await waitTap();
+            break;
+          case "chapter":
+            $("chLabel").textContent = chLabel(ev.n);
+            await showCard(h("div", {}, h("p", { class: "cn" }, `CHAPTER ${String(ev.n).padStart(2, "0")}`), h("p", { class: "ct" }, ev.title), h("p", { class: "cs" }, "눌러서 계속")));
+            rc($("feed"), );
+            toast("자동 저장되었습니다");
+            break;
+          case "place":
+            $("place").textContent = ev.name;
+            await revealPlace(ev.name);
+            if (!alive()) return;
+            break;
+          case "job": { // 정체가 드러나 직업이 바뀔 때 알림
+            FX.tick();
+            document.querySelectorAll(".jobPop").forEach((x) => x.remove()); // 앞의 알림은 바로 치운다
+            const reveal = !!ev.before;
+            const box = h("div", { class: "jobPop" + (reveal ? "" : " intro") },
+              h("p", { class: "jpTag" }, reveal ? "정체 판명" : "자기소개"),
+              h("p", { class: "jpWho" }, String(ev.band).padStart(2, "0") + " " + PEOPLE[ev.band].name),
+              h("p", { class: "jpJob" }, reveal ? h("s", {}, ev.before) : null, reveal ? h("span", { class: "jpArrow" }, "↓") : null, h("b", {}, ev.after)));
+            document.body.append(box);
+            setTimeout(() => box.classList.add("gone"), 2600);
+            setTimeout(() => box.remove(), 3200);
+            await sleep(500);
+            break;
+          }
+          case "clue":
+            FX.tick();
+            toast(h("span", {}, ev.clue.kind === "item" ? "물건 " : "단서 ", h("b", {}, ev.clue.name)));
+            badge(true);
+            break;
+          case "room":
+            addLine({ t: "room", text: "" }).querySelector(".body").textContent = `새 공간이 열렸다 · ${ev.name}`;
+            break;
+          case "elim": {
+            drawBoard(ev.band);
+            const el = addLine({ t: "elim" });
+            el.querySelector(".body").textContent = `${String(ev.band).padStart(2, "0")} ── 신호 끊김`;
+            scrollFeed();
+            await sleep(400);
+            break;
+          }
+          case "fx":
+            FX.play(ev.name);
+            await sleep(ev.name === "dark" ? 700 : 250);
+            break;
+          case "pause":
+            await sleep(ev.ms);
+            break;
+          case "choice":
+            await askChoice(ev);
+            break;
+          case "vote":
+            await askVote(ev);
+            break;
+          case "hub":
+            await showHub(ev);
+            break;
+          case "puzzle":
+            await doPuzzle(ev);
+            break;
+          case "end":
+            await showEnding(ev);
+            return;
+          default:
+            break;
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      addLine({ t: "sys" }).querySelector(".body").textContent = "오류가 났습니다: " + err.message;
+    }
+  }
+
+  // ---------- 선택 ----------
+  function askChoice(ev) {
+    return new Promise((resolve) => {
+      rc($("actions"), ...ev.options.map((o, i) => btn(o.label, () => {
+        addLine({ t: "sys" }).querySelector(".body").textContent = "▸ " + o.label;
+        rc($("actions"), ); R.choose(i); resolve();
+      })));
+    });
+  }
+  function askVote(ev) {
+    return new Promise((resolve) => {
+      rc($("actions"), 
+        h("p", { class: "goal" }, ev.prompt || "한 명을 지목하십시오."),
+        ...ev.people.map((b) => btn(whoLabel(b, R.s), () => {
+          confirmBox(`${PEOPLE[b].name}을(를) 지목할까요?`, "고해의 지목은 되돌릴 수 없습니다.", "지목한다", () => {
+            rc($("actions"), ); R.pick(b); resolve();
+          });
+        })));
+    });
+  }
+
+  // ---------- 탐색 ----------
+  let hubResolve = null;
+  function showHub(ev) {
+    setMenu(ev);
+    $("place").textContent = ev.roomName;
+    setScene(ev.roomName, false);
+    return new Promise((resolve) => {
+      hubResolve = () => { hubResolve = null; setMenu(null); rc($("actions"), ); resolve(); };
+      rc($("actions"), 
+        h("p", { class: "goal" }, "목표 · " + ev.goal),
+        btn(`조사하기 (${ev.spots.filter((s) => !s.seen).length}곳 남음)`, () => openLook(ev)),
+        ...ev.exits.map((x) => btn("▸ " + x.label, () => { R.exit(x.id); hubResolve(); }, "exit")));
+    });
+  }
+  function setMenu(ev) {
+    const m = (k) => document.querySelector(`#menubar [data-m="${k}"]`);
+    m("look").disabled = !ev;
+    m("move").disabled = !ev || ev.rooms.length < 2;
+  }
+  document.querySelectorAll("#menubar button").forEach((b) => b.addEventListener("click", () => {
+    const ev = R && R.pending;
+    const k = b.dataset.m;
+    if (k === "hint") return openHint();
+    if (k === "bag") return openBag();
+    if (!ev || ev.type !== "hub") return;
+    if (k === "look") openLook(ev);
+    if (k === "move") openMove(ev);
+  }));
+  function openLook(ev) {
+    openSheet("조사하기 · " + ev.roomName, h("div", { class: "list" },
+      ev.spots.length ? ev.spots.map((s) => btn(s.label + (s.seen ? " ✓" : ""), () => { closeSheet(); R.spot(s.id); hubResolve && hubResolve(); }, s.seen ? "seen" : ""))
+        : h("p", { class: "sheetP" }, "여기서 더 살펴볼 곳은 없다.")));
+  }
+  function openMove(ev) {
+    openSheet("이동", h("div", { class: "list" }, ev.rooms.map((r) => btn(ROOMS[r] + (r === ev.room ? " (지금 여기)" : ""), () => {
+      closeSheet();
+      if (r === ev.room) return;
+      R.move(r); hubResolve && hubResolve();
+    }))));
+  }
+
+  // ---------- 가방(단서 노트) ----------
+  function badge(on) { document.querySelector('#menubar [data-m="bag"]').classList.toggle("badge", on); }
+  function openBag() {
+    badge(false);
+    if (!R) return;
+    let tab = "clue", sel = null;
+    const canPresent = R.pending && R.pending.type === "hub";
+    const body = h("div", {});
+    const draw = () => {
+      const ids = R.s.order.filter((id) => (CLUES[id].kind === "item") === (tab === "item"));
+      rc(body, 
+        h("div", { class: "tabs" }, btn("단서", () => { tab = "clue"; sel = null; draw(); }, tab === "clue" ? "on" : ""), btn("물건", () => { tab = "item"; sel = null; draw(); }, tab === "item" ? "on" : "")),
+        h("p", { class: "sheetP" }, canPresent ? "단서를 누르면 자세히 보거나 누구에게 내밀지 고르는 창이 떠요." : "지금은 단서를 내밀 수 없어요. 방을 살펴볼 수 있을 때 다시 열어 보세요."),
+        ids.length ? h("div", { class: "list" }, ids.map((id) => {
+          const c = CLUES[id];
+          const seen = c.inspect && R.s.flags["insp:" + id];
+          return h("button", { type: "button", class: "clueItem" + (R.s.clues[id].used ? " used" : "") + (sel === id ? " sel" : ""), onclick: () => {
+            sel = id; draw();
+            if (canPresent || c.inspect || IMG.item[id]) presentPop(id, canPresent, () => { sel = null; draw(); });
+          } }, h("b", {}, c.name), h("p", {}, c.desc), seen ? h("p", { class: "inspected" }, c.inspect.text) : null);
+        })) : h("p", { class: "sheetP" }, "아직 아무것도 없다."));
+    };
+    draw();
+    openSheet("가방", body);
+  }
+
+  // 단서를 누르면 뜨는 플로팅 창: 누구에게 내밀지 고른다
+  function presentPop(id, canPresent, onCancel) {
+    const close = () => wrap.remove();
+    const c = CLUES[id];
+    const insp = h("div", { class: "inspBox" });
+    const drawInsp = () => {
+      if (!c.inspect) return rc(insp, );
+      if (R.s.flags["insp:" + id]) return rc(insp, h("p", { class: "inspected" }, c.inspect.text));
+      rc(insp, btn("🔍 " + c.inspect.label, () => {
+        const r = R.inspect(id);
+        drawInsp();
+        if (r && r.got) { FX.tick(); toast(h("span", {}, "단서 ", h("b", {}, r.got.name))); }
+      }, "inspBtn"));
+    };
+    drawInsp();
+    const wrap = h("div", { class: "popWrap", onclick: (e) => { if (e.target === wrap) { close(); onCancel(); } } },
+      h("div", { class: "popBox", role: "dialog", "aria-modal": "true" },
+        IMG.item[id] ? h("img", { class: "popImg", src: IMG.item[id], alt: "", onerror: (x) => x.target.remove() }) : null,
+        h("p", { class: "popClue" }, "「" + CLUES[id].name + "」"),
+        h("p", { class: "popDesc" }, c.desc),
+        insp,
+        canPresent ? h("p", { class: "secTitle" }, "누구에게 내밀까?") : null,
+        // 나(7번)를 뺀 아홉 명을 3×3으로. 탈락한 사람은 상단 생존자 판처럼 붉게, 누를 수 없게.
+        !canPresent ? null : h("div", { class: "people grid3" }, Object.keys(PEOPLE).map(Number).filter((b) => b !== ME).map((b) => {
+          const gone = !R.s.alive[b];
+          const el = btn([h("span", { class: "num" }, String(b).padStart(2, "0")), PEOPLE[b].name, jobOf(b, R.s) ? h("span", { class: "job" }, jobOf(b, R.s)) : null], () => {
+            if (gone) return;
+            close(); closeSheet();
+            addLine({ t: "sys" }).querySelector(".body").textContent = `▸ ${PEOPLE[b].name}에게 「${CLUES[id].name}」`;
+            R.present(id, b); hubResolve && hubResolve();
+          }, gone ? "out" : "");
+          if (gone) { el.disabled = true; el.title = "탈락"; }
+          return el;
+        })),
+        h("div", { class: "popBtns" }, btn("취소", () => { close(); onCancel(); }))));
+    document.body.append(wrap);
+  }
+
+  // ---------- 힌트 ----------
+  function openHint() {
+    if (!R || !R.pending) return toast("지금은 힌트가 없어요");
+    const t = R.pending.type;
+    if (t === "puzzle") { if (reopenPuzzle) reopenPuzzle(); return; } // 퍼즐 창 안의 힌트 버튼을 쓴다
+    if (t !== "hub") return toast("지금은 힌트가 없어요");
+    const body = h("div", {});
+    const draw = (res) => {
+      const cfg = R.pending.cfg;
+      const all = res ? res.all : (() => { const hs = typeof cfg.hints === "function" ? cfg.hints(R.s) : cfg.hints; return hs.slice(0, R.s.hints[cfg.id] || 0); })();
+      const max = (typeof cfg.hints === "function" ? cfg.hints(R.s) : cfg.hints).length;
+      rc(body, 
+        h("p", { class: "sheetP" }, "목표 · " + R.pending.goal),
+        ...all.map((t2, i) => h("p", { class: "pzHint" }, h("small", {}, ["방향", "단서", "정답"][i] || ""), t2)),
+        all.length < max ? h("div", { class: "pzBtns" }, btn(all.length ? "힌트 더 보기" : "힌트 보기", () => draw(R.hint()), "go")) : null);
+    };
+    draw(null);
+    openSheet("힌트", body);
+  }
+
+  // ---------- 퍼즐 ----------
+  let reopenPuzzle = null;
+  function doPuzzle(ev) {
+    return new Promise((resolve) => {
+      const c = ev.cfg;
+      const msg = h("p", { class: "pzMsg" });
+      const hintBox = h("div", { class: "pz" });
+      const drawHints = () => {
+        const n = R.s.hints[c.id] || 0;
+        rc(hintBox, ...c.hints.slice(0, n).map((t, i) => h("p", { class: "pzHint" }, h("small", {}, ["방향", "단서", "정답"][i]), t)));
+      };
+      const area = h("div", { class: "pz" });
+      let closed = false;
+      const api = {
+        msg(t, ok) { msg.textContent = t || ""; msg.classList.toggle("ok", !!ok); },
+        clues: () => R.s.order.slice(),
+        submit(ans) {
+          if (closed) return false;
+          const ok = R.solve(ans);
+          if (ok === "fail") { closed = true; api.msg(c.wrong || "아니다."); FX.play("shake"); setTimeout(() => { closeSheet(); resolve(); }, 1200); return false; }
+          if (!ok) { api.msg(c.wrong || "아니다. 다시 생각해 보자."); FX.play("shake"); return false; }
+          closed = true;
+          api.msg("풀렸다.", true);
+          setTimeout(() => { closeSheet(); resolve(); }, 900);
+          return true;
+        },
+      };
+      const foot = h("div", { class: "pzBtns" },
+        (c.hints && c.hints.length) ? btn("힌트", () => { const r = R.hint(); if (r) drawHints(); }) : null,
+        c.leave ? btn("나중에 하기", () => { closed = true; R.leavePuzzle(); closeSheet(); resolve(); }) : btn("잠깐 닫기", closeSheet));
+      PZ_UI[c.type](area, c, api);
+      drawHints();
+      const content = h("div", { class: "pz" }, h("p", { class: "sheetP" }, c.prompt), area, msg, hintBox, foot);
+      const open = () => openSheet(c.title, content, { keep: true });
+      reopenPuzzle = open;
+      rc($("actions"), btn("▸ " + c.title + " 풀기", open, "exit"));
+      open();
+    }).then(() => { reopenPuzzle = null; rc($("actions"), ); });
+  }
+
+  // ---------- 엔딩 ----------
+  async function showEnding(ev) {
+    const e = ev.ending || { title: ev.id, desc: "" };
+    rc($("actions"), );
+    FX.stopDrone();
+    await sleep(600);
+    const card = $("card");
+    card.className = "end" + (ev.id === "retire" || ev.id === "out" ? " bad" : "");
+    setScene(null, false);
+    card.style.backgroundImage = IMG.end[ev.id] ? `linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.82)), url("${IMG.end[ev.id]}")` : "";
+    const chSnap = R && R.s && store.d.chapters[R.s.ch];
+    const retry = ev.id === "out" && chSnap && !lab
+      ? btn(`${R.s.ch}장 처음부터 다시`, (x) => { x.stopPropagation(); card.classList.add("hidden"); start(JSON.parse(JSON.stringify(chSnap))); }) : null;
+    rc(card, h("p", { class: "cn" }, e.hidden ? "HIDDEN ENDING" : "ENDING"), h("p", { class: "ct" }, e.title), h("p", { class: "cd" }, e.desc),
+      (R && R.s && typeof STORIES_TOTAL !== "undefined") ? h("p", { class: "cn" }, `숨은 이야기 ${storiesFound(R.s)} / ${STORIES_TOTAL}`) : null,
+      h("div", { class: "btns" }, retry, btn("엔딩 도감", (x) => { x.stopPropagation(); card.classList.add("hidden"); showTitle(); openBook(); }), btn("타이틀로", (x) => { x.stopPropagation(); card.classList.add("hidden"); showTitle(); })));
+    card.onclick = null;
+    card.classList.remove("hidden");
+  }
+  function showCard(content) {
+    return new Promise((resolve) => {
+      const card = $("card");
+      card.className = "";
+      card.style.backgroundImage = "";
+      rc(card, content);
+      card.classList.remove("hidden");
+      setTimeout(() => { card.onclick = () => { card.onclick = null; card.classList.add("hidden"); resolve(); }; }, 500);
+    });
+  }
+
+  // ---------- 엔딩 도감·장 고르기 ----------
+  function openBook() {
+    const chs = Object.keys(store.d.chapters).map(Number).sort((a, b) => a - b);
+    openSheet("엔딩 도감", h("div", {},
+      h("div", { class: "book" }, Object.values(ENDINGS).map((e) => {
+        const seen = store.d.endings[e.id];
+        return h("div", { class: "e" + (seen ? "" : " locked") }, seen && IMG.end[e.id] ? h("img", { class: "eImg", src: IMG.end[e.id], alt: "", loading: "lazy", onerror: (x) => x.target.remove() }) : null, h("b", {}, seen ? e.title : (e.hidden ? "숨은 엔딩 · ???" : "???")), seen ? h("p", {}, e.desc) : null);
+      })),
+      h("p", { class: "secTitle" }, "장 골라 다시 하기"),
+      chs.length ? h("div", { class: "chapters" }, chs.map((n) => btn(`${n}장`, () => {
+        const go = () => { closeSheet(); start(JSON.parse(JSON.stringify(store.d.chapters[n]))); };
+        if (store.d.save) confirmBox(`${n}장부터 다시 할까요?`, "지금 이어하던 기록은 이 장의 시작으로 바뀝니다.", "다시 하기", go); else go();
+      }))) : h("p", { class: "sheetP" }, "아직 저장된 장이 없어요."),
+      h("p", { class: "secTitle" }, "개발용"),
+      h("div", { class: "list" }, btn("퍼즐 시험장 열기", () => { closeSheet(); start(null, "LAB"); }))));
+  }
+
+  // ---------- 설정 ----------
+  $("btnSettings").onclick = () => {
+    const body = h("div", {});
+    const draw = () => rc(body, 
+      h("p", { class: "secTitle" }, "효과음"),
+      h("div", { class: "tabs" }, btn("켜기", () => { setSound(true); draw(); }, store.d.opts.sound ? "on" : ""), btn("끄기", () => { setSound(false); draw(); }, store.d.opts.sound ? "" : "on")),
+      h("p", { class: "secTitle" }, "글자 속도"),
+      h("div", { class: "tabs" }, [["느리게", 40], ["보통", 22], ["빠르게", 8], ["즉시", 0]].map(([l, v]) => btn(l, () => { store.d.opts.speed = v; store.write(); draw(); }, store.d.opts.speed === v ? "on" : ""))),
+      h("p", { class: "secTitle" }, "진행"),
+      h("div", { class: "list" }, btn("타이틀로 (장 시작에서 자동 저장됨)", () => { closeSheet(); showTitle(); })));
+    draw();
+    openSheet("설정", body);
+  };
+  function setSound(v) {
+    store.d.opts.sound = v; store.write();
+    FX.enabled = v;
+    if (v && R && !$("game").classList.contains("hidden")) FX.startDrone();
+  }
+
+  // ---------- 리타이어 ----------
+  $("btnRetire").onclick = () => {
+    if (!R || R.ended) return;
+    confirmBox("리타이어할까요?", "리타이어한 사람은 방을 나갑니다. 문 밖에 무엇이 있는지는 아무도 모릅니다.", "리타이어한다", () => {
+      closeSheet();
+      if (typing) typing.finish();
+      tapResolve = null; hubResolve = null; reopenPuzzle = null; $("tapHint").classList.add("hidden");
+      rc($("actions"), );
+      $("card").classList.add("hidden");
+      R.retire();
+      run();
+    });
+  };
+
+  // ---------- 공통 창 ----------
+  function openSheet(title, body) {
+    $("sheetTitle").textContent = title;
+    rc($("sheetBody"), body);
+    $("sheetWrap").classList.remove("hidden");
+  }
+  function closeSheet() { $("sheetWrap").classList.add("hidden"); }
+  $("sheetClose").onclick = closeSheet;
+  $("sheetWrap").addEventListener("click", (e) => { if (e.target === $("sheetWrap")) closeSheet(); });
+  function confirmBox(title, desc, okLabel, onOk) {
+    $("confirmTitle").textContent = title;
+    $("confirmDesc").textContent = desc;
+    $("confirmOk").textContent = okLabel;
+    $("confirmWrap").classList.remove("hidden");
+    $("confirmOk").onclick = () => { $("confirmWrap").classList.add("hidden"); onOk(); };
+    $("confirmCancel").onclick = () => $("confirmWrap").classList.add("hidden");
+  }
+  function toast(content) {
+    const t = h("div", { class: "toast" }, content);
+    $("toasts").append(t);
+    setTimeout(() => t.remove(), 2900);
+  }
+
+  // ---------- 시작 ----------
+  showTitle();
+  if (/[?&]lab\b/.test(location.search)) start(null, "LAB");
+})();
+
+</script>
+</body>
+</html>
