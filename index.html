@@ -3373,7 +3373,7 @@ const IMG = {
 </script>
 <script>
 // 문 밖으로 나간 사람 세기 (Firebase Firestore, REST)
-// 탈락·리타이어 엔딩에 닿을 때마다 stats/ten-beds 문서의 n 을 1 올린다.
+// 누군가 문 밖으로 나갈 때마다(주인공·다른 인물 모두, 지목·리타이어·문) stats/ten-beds 문서의 n 을 1 올린다.
 // 보안 규칙이 "1씩 올리기"만 허용한다. 연결이 안 되면 숫자만 안 보이고 게임은 그대로.
 const DOOR = (() => {
   const PROJECT = "seryn-onboarding";   // Firebase 프로젝트 ID (《온보딩》과 같은 프로젝트, 비어 있으면 꺼짐)
@@ -3827,6 +3827,8 @@ const PZ_UI = (() => {
   let tapResolve = null;
   let typing = null;   // { finish() }
   let lab = false;
+  const DOOR_HOW = ["vote", "retire", "door"];
+  let myDoor = null;   // 주인공이 나갈 때 받은 번호 (Promise)
 
   // ---------- 타이틀 ----------
   function showTitle() {
@@ -4038,6 +4040,11 @@ const PZ_UI = (() => {
             break;
           case "elim": {
             drawBoard(ev.band);
+            // 문 밖으로 나간 사람(지목·리타이어·문)만 센다. 방 안에서 죽은 경우(kill·band)는 세지 않음
+            if (DOOR_HOW.includes(ev.how) && !lab && typeof DOOR !== "undefined" && DOOR.on) {
+              const p = DOOR.add();
+              if (ev.band === 7) myDoor = p;
+            }
             const el = addLine({ t: "elim" });
             el.querySelector(".body").textContent = `${String(ev.band).padStart(2, "0")} ── 신호 끊김`;
             scrollFeed();
@@ -4272,8 +4279,9 @@ const PZ_UI = (() => {
     card.className = "end" + (ev.id === "retire" || ev.id === "out" ? " bad" : "");
     setScene(null, false);
     card.style.backgroundImage = IMG.end[ev.id] ? `linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.82)), url("${IMG.end[ev.id]}")` : "";
-    const doorLine = (ev.id === "retire" || ev.id === "out") && !lab && typeof DOOR !== "undefined" && DOOR.on ? h("p", { class: "door" }) : null;
-    if (doorLine) DOOR.add().then((n) => { if (n) { doorLine.textContent = `당신은 ${n.toLocaleString()}번째로 문 밖으로 나간 사람입니다.`; doorLine.classList.add("on"); } });
+    const doorLine = (ev.id === "retire" || ev.id === "out") && myDoor ? h("p", { class: "door" }) : null;
+    if (doorLine) myDoor.then((n) => { if (n) { doorLine.textContent = `당신은 ${n.toLocaleString()}번째로 문 밖으로 나간 사람입니다.`; doorLine.classList.add("on"); } });
+    myDoor = null;
     const chSnap = R && R.s && store.d.chapters[R.s.ch];
     const retry = ev.id === "out" && chSnap && !lab
       ? btn(`${R.s.ch}장 처음부터 다시`, (x) => { x.stopPropagation(); card.classList.add("hidden"); start(JSON.parse(JSON.stringify(chSnap))); }) : null;

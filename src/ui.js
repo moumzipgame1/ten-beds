@@ -38,6 +38,8 @@
   let tapResolve = null;
   let typing = null;   // { finish() }
   let lab = false;
+  const DOOR_HOW = ["vote", "retire", "door"];
+  let myDoor = null;   // 주인공이 나갈 때 받은 번호 (Promise)
 
   // ---------- 타이틀 ----------
   function showTitle() {
@@ -249,6 +251,11 @@
             break;
           case "elim": {
             drawBoard(ev.band);
+            // 문 밖으로 나간 사람(지목·리타이어·문)만 센다. 방 안에서 죽은 경우(kill·band)는 세지 않음
+            if (DOOR_HOW.includes(ev.how) && !lab && typeof DOOR !== "undefined" && DOOR.on) {
+              const p = DOOR.add();
+              if (ev.band === 7) myDoor = p;
+            }
             const el = addLine({ t: "elim" });
             el.querySelector(".body").textContent = `${String(ev.band).padStart(2, "0")} ── 신호 끊김`;
             scrollFeed();
@@ -483,8 +490,9 @@
     card.className = "end" + (ev.id === "retire" || ev.id === "out" ? " bad" : "");
     setScene(null, false);
     card.style.backgroundImage = IMG.end[ev.id] ? `linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.82)), url("${IMG.end[ev.id]}")` : "";
-    const doorLine = (ev.id === "retire" || ev.id === "out") && !lab && typeof DOOR !== "undefined" && DOOR.on ? h("p", { class: "door" }) : null;
-    if (doorLine) DOOR.add().then((n) => { if (n) { doorLine.textContent = `당신은 ${n.toLocaleString()}번째로 문 밖으로 나간 사람입니다.`; doorLine.classList.add("on"); } });
+    const doorLine = (ev.id === "retire" || ev.id === "out") && myDoor ? h("p", { class: "door" }) : null;
+    if (doorLine) myDoor.then((n) => { if (n) { doorLine.textContent = `당신은 ${n.toLocaleString()}번째로 문 밖으로 나간 사람입니다.`; doorLine.classList.add("on"); } });
+    myDoor = null;
     const chSnap = R && R.s && store.d.chapters[R.s.ch];
     const retry = ev.id === "out" && chSnap && !lab
       ? btn(`${R.s.ch}장 처음부터 다시`, (x) => { x.stopPropagation(); card.classList.add("hidden"); start(JSON.parse(JSON.stringify(chSnap))); }) : null;

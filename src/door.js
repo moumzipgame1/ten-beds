@@ -1,5 +1,5 @@
 // 문 밖으로 나간 사람 세기 (Firebase Firestore, REST)
-// 탈락·리타이어 엔딩에 닿을 때마다 stats/ten-beds 문서의 n 을 1 올린다.
+// 누군가 문 밖으로 나갈 때마다(주인공·다른 인물 모두, 지목·리타이어·문) stats/ten-beds 문서의 n 을 1 올린다.
 // 보안 규칙이 "1씩 올리기"만 허용한다. 연결이 안 되면 숫자만 안 보이고 게임은 그대로.
 const DOOR = (() => {
   const PROJECT = "seryn-onboarding";   // Firebase 프로젝트 ID (《온보딩》과 같은 프로젝트, 비어 있으면 꺼짐)
