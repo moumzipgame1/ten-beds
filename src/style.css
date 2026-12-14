@@ -332,3 +332,9 @@ p.inspected { color: var(--ink); font-size: 14px; line-height: 1.6; border-left:
 /* ---------- 더블클릭·연타로 글자가 선택되지 않게 (입력칸은 그대로) 12/14 ---------- */
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
+
+/* 문 밖으로 나간 사람 (Firebase) */
+#doorCount { font-family: var(--mono); font-size: 12px; color: var(--red); letter-spacing: .08em; margin-top: 6px; opacity: 0; transition: opacity 1.6s; }
+#doorCount.on { opacity: .75; }
+#card p.door { font-family: var(--serif); color: var(--red); margin-top: 22px; min-height: 1.6em; opacity: 0; transition: opacity 2s; }
+#card p.door.on { opacity: 1; }

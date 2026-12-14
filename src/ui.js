@@ -51,6 +51,12 @@
     if (IMG.title) $("titleBg").style.backgroundImage = `url("${IMG.title}")`;
     const seen = Object.keys(ENDINGS).filter((k) => store.d.endings[k]).length;
     $("endingCount").textContent = seen ? `본 엔딩 ${seen} / ${Object.keys(ENDINGS).length}` : "";
+    showDoorCount();
+  }
+  function showDoorCount() {
+    const el = $("doorCount");
+    if (typeof DOOR === "undefined" || !DOOR.on) return;
+    DOOR.get().then((n) => { if (n) { el.textContent = `문 밖으로 나간 사람 ${n.toLocaleString()}명`; el.classList.add("on"); } });
   }
   $("btnNew").onclick = () => {
     if (store.d.save) confirmBox("새로 시작할까요?", "이어하던 기록이 지워집니다. 장별 기록과 엔딩 도감은 남습니다.", "지우고 새로 시작", () => start(null));
@@ -477,11 +483,14 @@
     card.className = "end" + (ev.id === "retire" || ev.id === "out" ? " bad" : "");
     setScene(null, false);
     card.style.backgroundImage = IMG.end[ev.id] ? `linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.82)), url("${IMG.end[ev.id]}")` : "";
+    const doorLine = (ev.id === "retire" || ev.id === "out") && !lab && typeof DOOR !== "undefined" && DOOR.on ? h("p", { class: "door" }) : null;
+    if (doorLine) DOOR.add().then((n) => { if (n) { doorLine.textContent = `당신은 ${n.toLocaleString()}번째로 문 밖으로 나간 사람입니다.`; doorLine.classList.add("on"); } });
     const chSnap = R && R.s && store.d.chapters[R.s.ch];
     const retry = ev.id === "out" && chSnap && !lab
       ? btn(`${R.s.ch}장 처음부터 다시`, (x) => { x.stopPropagation(); card.classList.add("hidden"); start(JSON.parse(JSON.stringify(chSnap))); }) : null;
     rc(card, h("p", { class: "cn" }, e.hidden ? "HIDDEN ENDING" : "ENDING"), h("p", { class: "ct" }, e.title), h("p", { class: "cd" }, e.desc),
       (R && R.s && typeof STORIES_TOTAL !== "undefined") ? h("p", { class: "cn" }, `숨은 이야기 ${storiesFound(R.s)} / ${STORIES_TOTAL}`) : null,
+      doorLine,
       h("div", { class: "btns" }, retry, btn("엔딩 도감", (x) => { x.stopPropagation(); card.classList.add("hidden"); showTitle(); openBook(); }), btn("타이틀로", (x) => { x.stopPropagation(); card.classList.add("hidden"); showTitle(); })));
     card.onclick = null;
     card.classList.remove("hidden");
