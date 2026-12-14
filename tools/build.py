@@ -12,6 +12,6 @@ img = out / 'img'
 if img.exists(): shutil.rmtree(img)
 img.mkdir()
 n = 0
-for f in sorted((root / 'img').glob('*.webp')):
+for f in sorted([*(root / 'img').glob('*.webp'), *(root / 'img').glob('*.jpg')]):
     shutil.copy2(f, img / f.name); n += 1
 print('dist/img', n, 'files')
