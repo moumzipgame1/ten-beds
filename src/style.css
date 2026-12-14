@@ -328,3 +328,7 @@ p.inspected { color: var(--ink); font-size: 14px; line-height: 1.6; border-left:
 #sheet { max-width: none; }
 #sheetHead { padding-left: calc(16px + var(--gut)); padding-right: calc(16px + var(--gut)); }
 #sheetBody { padding-left: calc(16px + var(--gut)); padding-right: calc(16px + var(--gut)); }
+
+/* ---------- 더블클릭·연타로 글자가 선택되지 않게 (입력칸은 그대로) 12/14 ---------- */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
