@@ -571,6 +571,10 @@
   }
 
   // ---------- 시작 ----------
+  // 더블클릭·연타로 글자가 선택되지 않게 (입력칸은 제외)
+  const inField = (t) => t && t.closest && t.closest("input, textarea, [contenteditable]");
+  document.addEventListener("selectstart", (e) => { if (!inField(e.target)) e.preventDefault(); });
+  document.addEventListener("mousedown", (e) => { if (e.detail > 1 && !inField(e.target)) e.preventDefault(); });
   showTitle();
   if (/[?&]lab\b/.test(location.search)) start(null, "LAB");
 })();
