@@ -30,8 +30,11 @@ scene("LAB-HUB", [
       { id: "fx-job", label: "연출: 정체 판명", lines: [n("태석이 셔츠 목깃을 움켜쥔다."), job(3, "청람빌딩 경비원"), n("태석의 얼굴이 무너진다.")] },
       { id: "fx-trust", label: "소라 신뢰도 +1", lines: [trust(4, 1), sys("소라의 신뢰가 쌓였습니다.")] },
       { id: "secret-all", label: "숨은 단서·기업 흔적 모두 얻기", lines: [clue("s_habit"), clue("s_acrostic"), clue("s_band7"), clue("s_wiring"), clue("s_memo"), clue("t_contract"), clue("t_payment"), clue("t_message"), clue("t_logo")] },
-      { id: "vote", label: "고해 지목 미리보기 (5번이 정답)", lines: [confession("고해 시간입니다. 한 명을 지목하십시오.", [5], "LAB-HUB")] },
-      { id: "ending", label: "13장 엔딩 선택 미리보기", lines: [go("LAB-13")] },
+      { id: "vote", label: "고해 지목 미리보기 (백승호 · 경보기 · 경보 해제 기록)", lines: [confession("고해 시간입니다. 그날 밤의 죄를, 증거와 함께 지목하십시오.", {
+        crimes: [{ id: "alarm", text: "서버 테스트를 하려고 화재경보기를 꺼 두었다" }, { id: "eunbi", text: "차은비를 탈락시켰다" }, { id: "lock", text: "비상구를 잠가 두게 했다" }],
+        sols: [{ who: 5, crime: "alarm", ev: ["alarm_log"], to: "LAB-HUB" }],
+      })] },
+      { id: "ending", label: "마지막 장 엔딩 선택 미리보기", lines: [go("LAB-13")] },
     ],
     exits: [{ id: "title", label: "시험장 나가기 (리타이어 엔딩)", lines: [call((s) => { s.retiredAt = 1; }), go("END-RETIRE")] }],
     present: {

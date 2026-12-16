@@ -74,6 +74,7 @@ const PZ_UI = (() => {
   // ---- 시간표 (P5) ----
   function grid(root, c, api) {
     const val = {};
+    if ((c.times || []).length > 1) return gridT(root, c, api, val);
     const rowLabel = c.rowLabel || ((k) => k);
     const wrap = h("div", { class: "assign" });
     const draw = () => rc(wrap, 
@@ -83,6 +84,21 @@ const PZ_UI = (() => {
     draw();
     root.append(rulesBox(c.rules), wrap, submitRow(btn("시간표 확정", () => {
       if (c.rows.some((k) => !val[k])) return api.msg("모든 사람의 자리를 채우세요.");
+      api.submit(Object.assign({}, val));
+    }, "go")));
+  }
+
+  // 시각이 여러 칸인 시간표: 사람마다 시각별로 자리를 고른다 (답 키: "사람|시각번호")
+  function gridT(root, c, api, val) {
+    const rowLabel = c.rowLabel || ((k) => k);
+    const wrap = h("div", { class: "assign gridT" });
+    const draw = () => rc(wrap, ...c.rows.map((k) => h("div", { class: "gtRow" },
+      h("p", { class: "gtWho" }, rowLabel(k)),
+      ...c.times.map((t, ti) => h("div", { class: "aRow" }, h("span", { class: "roundTag" }, t),
+        h("div", { class: "opts" }, c.cols.map((v) => btn(v, () => { val[k + "|" + ti] = v; draw(); }, val[k + "|" + ti] === v ? "on" : ""))))))));
+    draw();
+    root.append(rulesBox(c.rules), wrap, submitRow(btn("시간표 확정", () => {
+      if (c.rows.some((k) => c.times.some((t, ti) => !val[k + "|" + ti]))) return api.msg("모든 칸을 채우세요.");
       api.submit(Object.assign({}, val));
     }, "go")));
   }
@@ -116,13 +132,14 @@ const PZ_UI = (() => {
             if (sel === null) { if (!v[i]) return api.msg("빈 통이에요."); sel = i; api.msg(""); }
             else if (sel === i) sel = null;
             else {
+              if (c.maxMoves && moves >= c.maxMoves) { sel = null; draw(); return api.msg("저울 바늘이 굳었다. [처음으로]를 눌러 다시 해 보자."); }
               const amt = Math.min(v[sel], c.caps[i] - v[i]);
               v[sel] -= amt; v[i] += amt; sel = null; moves++;
             }
             draw();
           }));
       }));
-      info.textContent = "옮겨 부은 횟수 " + moves;
+      info.textContent = "옮겨 부은 횟수 " + moves + (c.maxMoves ? " / " + c.maxMoves : "");
     };
     draw();
     root.append(box, info, submitRow(
@@ -133,16 +150,26 @@ const PZ_UI = (() => {
   // ---- 순서 (P8, P13): 두 개를 눌러 자리 바꾸기 ----
   function order(root, c, api) {
     const cur = c.shuffle.slice();
+    const out = []; // 빼 둔 조각 (c.discard 일 때)
     let pick = null;
     const byId = Object.fromEntries(c.pieces.map((p) => [p.id, p]));
     const list = h("div", { class: "order" + (c.layout === "files" ? " files" : "") });
-    const draw = () => rc(list, ...cur.map((id, i) => btn([h("span", { class: "k" }, String(i + 1)), h("span", {}, rich(byId[id].text))], () => {
-      if (pick === null) pick = i;
-      else { [cur[pick], cur[i]] = [cur[i], cur[pick]]; pick = null; }
-      draw();
-    }, pick === i ? "pick" : "")));
+    const tray = h("div", { class: "order tray" });
+    const draw = () => {
+      rc(list, ...cur.map((id, i) => btn([h("span", { class: "k" }, String(i + 1)), h("span", {}, rich(byId[id].text))], () => {
+        if (pick === null) pick = i;
+        else if (pick === i) pick = null;
+        else { [cur[pick], cur[i]] = [cur[i], cur[pick]]; pick = null; }
+        draw();
+      }, pick === i ? "pick" : "")));
+      if (!c.discard) return;
+      rc(tray, h("p", { class: "secTitle" }, "빼 둔 조각"),
+        pick !== null ? btn("▼ 고른 조각을 빼 두기", () => { out.push(cur.splice(pick, 1)[0]); pick = null; draw(); }, "seen") : null,
+        ...out.map((id, i) => btn([h("span", { class: "k" }, "↺"), h("span", {}, rich(byId[id].text))], () => { cur.push(out.splice(i, 1)[0]); pick = null; draw(); })),
+        !out.length && pick === null ? h("p", { class: "sheetP" }, "조각을 누른 뒤 여기로 빼 둘 수 있어요.") : null);
+    };
     draw();
-    root.append(list, submitRow(btn("이 순서로 확인", () => api.submit(cur.slice()), "go")));
+    root.append(list, c.discard ? tray : null, submitRow(btn("이 순서로 확인", () => api.submit(cur.slice()), "go")));
   }
 
   // ---- 선 잇기 (P9) ----
@@ -154,7 +181,7 @@ const PZ_UI = (() => {
     const svg = document.createElementNS(svgNS, "svg");
     const mid = h("div", {}, svg);
     const wrap = h("div", { class: "wires" }, L, mid, R);
-    const colors = ["#a35a5a", "#a39a5a", "#5a7ea3", "#7a5aa3", "#5aa37a"];
+    const colors = ["#a35a5a", "#a39a5a", "#5a7ea3", "#5aa37a", "#b8b29a", "#666"];
     const draw = () => {
       rc(L, ...c.left.map((x) => btn(x.label + (link[x.id] ? " →" : ""), () => { pick = x.id; draw(); }, pick === x.id ? "pick" : "")));
       rc(R, ...c.right.map((y) => btn(y.label, () => {

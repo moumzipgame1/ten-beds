@@ -53,7 +53,7 @@ const fx = (name) => ({ t: "fx", name });                      // 연출: flash,
 const pause = (ms) => ({ t: "pause", ms });
 const end = (id) => ({ t: "end", id });
 const choice = (opts) => ({ t: "choice", opts });              // [{label, to?, lines?, cond?, eff?}]
-const vote = (cfg) => ({ t: "vote", cfg });                    // 고해 지목: {prompt, to(who, s) → 장면}
+const vote = (cfg) => ({ t: "vote", cfg });                    // 고해 지목: {prompt, crimes, judge(who, crime, ev, s) → {to, why}}
 const hub = (cfg) => ({ t: "hub", cfg });                      // 탐색: 조사하기·이동·단서 제시
 const puzzle = (cfg) => ({ t: "puzzle", cfg });
 const call = (fn) => ({ t: "call", fn });
@@ -481,13 +481,19 @@ class Runner {
     if (o.lines) this.push(o.lines);
     if (o.to) this.jump(o.to);
   }
-  pick(band) {
-    const ev = this.pending;
-    if (!ev || ev.type !== "vote") throw new Error("지목 중이 아님");
-    if (!ev.people.includes(band)) throw new Error("지목할 수 없는 사람: " + band);
+  // 고해: 사람 + 죄목 + 증거(단서 id 배열)
+  pick(band, crime, ev) {
+    const ev0 = this.pending;
+    if (!ev0 || ev0.type !== "vote") throw new Error("지목 중이 아님");
+    if (!ev0.people.includes(band)) throw new Error("지목할 수 없는 사람: " + band);
     this.pending = null;
     this.s.flags["vote:" + this.s.ch] = band;
-    this.jump(ev.cfg.to(band, this.s));
+    const cfg = ev0.cfg;
+    if (!cfg.judge) return this.jump(cfg.to(band, this.s));
+    const r = cfg.judge(band, crime, ev || [], this.s);
+    this.s.flags.outWhy = r.why || null;
+    this.s.flags.outWho = band;
+    this.jump(r.to);
   }
 
   // ---- 퍼즐 ----

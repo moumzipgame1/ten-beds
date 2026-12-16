@@ -127,8 +127,11 @@
       if (b === ME) cls.push("me");
       if (!R.s.alive[b]) cls.push("out");
       if (dying === b) cls.push("dying");
+      const j = jobOf(b, R.s);
+      const revealed = !!(j && R.s.jobs && R.s.jobs[b] && CLAIMED_JOB[b] && R.s.jobs[b] !== CLAIMED_JOB[b]);
       return h("span", { class: cls.join(" "), title: whoLabel(b, R.s) + (R.s.alive[b] ? "" : " (탈락)") },
-        h("span", { class: "bn" }, String(b).padStart(2, "0")), h("span", { class: "bname" }, PEOPLE[b].name));
+        h("span", { class: "bhead" }, h("span", { class: "bn" }, String(b).padStart(2, "0")), h("span", { class: "bname" }, PEOPLE[b].name)),
+        h("span", { class: "bjob" + (revealed ? " revealed" : "") }, j || ""));
     }));
   }
 
@@ -229,6 +232,7 @@
             break;
           case "job": { // 정체가 드러나 직업이 바뀔 때 알림
             FX.tick();
+            drawBoard();
             document.querySelectorAll(".jobPop").forEach((x) => x.remove()); // 앞의 알림은 바로 치운다
             const reveal = !!ev.before;
             const box = h("div", { class: "jobPop" + (reveal ? "" : " intro") },
@@ -303,15 +307,49 @@
       })));
     });
   }
+  // 고해: ① 사람 → ② 그날 밤의 잘못 → ③ 증거(1~2개) → 확인
   function askVote(ev) {
+    const cfg = ev.cfg;
     return new Promise((resolve) => {
-      rc($("actions"), 
+      let who = null, crime = null, picks = [];
+      const back = (f) => btn("← 다시 고르기", f, "seen");
+      const stepWho = () => rc($("actions"),
         h("p", { class: "goal" }, ev.prompt || "한 명을 지목하십시오."),
-        ...ev.people.map((b) => btn(whoLabel(b, R.s), () => {
-          confirmBox(`${PEOPLE[b].name}을(를) 지목할까요?`, "고해의 지목은 되돌릴 수 없습니다.", "지목한다", () => {
-            rc($("actions"), ); R.pick(b); resolve();
-          });
-        })));
+        h("p", { class: "voteStep" }, "① 누구를 지목할까"),
+        ...ev.people.map((b) => btn(whoLabel(b, R.s), () => { who = b; stepCrime(); })));
+      const stepCrime = () => {
+        if (!cfg.crimes) return finish();
+        rc($("actions"),
+          h("p", { class: "voteStep" }, `② ${PEOPLE[who].name}이(가) 그날 밤 한 일은`),
+          ...cfg.crimes.map((c) => btn(c.text, () => { crime = c.id; picks = []; stepEv(); })),
+          back(stepWho));
+      };
+      const stepEv = () => {
+        const ids = R.s.order.filter((id) => !CLUES[id].secret && !CLUES[id].trace);
+        const crimeText = cfg.crimes.find((c) => c.id === crime).text;
+        rc($("actions"),
+          h("p", { class: "voteStep" }, `③ 증거를 고르세요 (1~2개)`),
+          h("p", { class: "voteSum" }, `${PEOPLE[who].name} · ${crimeText}`),
+          h("div", { class: "evList" }, ids.map((id) => btn([h("b", {}, CLUES[id].name)], () => {
+            const k = picks.indexOf(id);
+            if (k >= 0) picks.splice(k, 1);
+            else if (picks.length < 2) picks.push(id);
+            else toast("증거는 두 개까지 고를 수 있어요");
+            stepEv();
+          }, "clueItem" + (picks.includes(id) ? " sel" : "")))),
+          btn(picks.length ? `이 증거로 고해한다 (${picks.length}개)` : "증거를 골라 주세요", () => { if (picks.length) finish(); }, "exit"),
+          back(stepCrime));
+        scrollFeed();
+      };
+      const finish = () => {
+        const crimeText = cfg.crimes ? cfg.crimes.find((c) => c.id === crime).text : "";
+        const evText = picks.map((id) => "「" + CLUES[id].name + "」").join(" ");
+        confirmBox(`${PEOPLE[who].name}을(를) 지목할까요?`, (crimeText ? crimeText + "\n증거: " + evText + "\n\n" : "") + "고해의 지목은 되돌릴 수 없습니다.", "지목한다", () => {
+          addLine({ t: "sys" }).querySelector(".body").textContent = `▸ ${PEOPLE[who].name} · ${crimeText} · ${evText}`;
+          rc($("actions"), ); R.pick(who, crime, picks.slice()); resolve();
+        });
+      };
+      stepWho();
     });
   }
 
@@ -516,7 +554,7 @@
 
   // ---------- 엔딩 도감·장 고르기 ----------
   function openBook() {
-    const chs = Object.keys(store.d.chapters).map(Number).sort((a, b) => a - b);
+    const chs = Object.keys(store.d.chapters).map(Number).filter((n) => CHAPTERS[n]).sort((a, b) => a - b);
     openSheet("엔딩 도감", h("div", {},
       h("div", { class: "book" }, Object.values(ENDINGS).map((e) => {
         const seen = store.d.endings[e.id];

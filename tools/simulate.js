@@ -64,8 +64,11 @@ function play(r, budget, opts) {
     switch (e.type) {
       case "choice": r.choose(rand(e.options.length)); break;
       case "vote": { // 대부분은 맞게, 가끔은 틀리게 지목 (탈락 엔딩 확인)
-        const ok = ((typeof e.cfg.correct === "function" ? e.cfg.correct(r.s) : e.cfg.correct) || []).filter((b) => e.people.includes(b));
-        r.pick(ok.length && rand(8) ? ok[rand(ok.length)] : e.people[rand(e.people.length)]); break; }
+        const ok = e.cfg.correct(r.s).filter((x) => e.people.includes(x.who));
+        if (ok.length && rand(8)) { const x = ok[rand(ok.length)]; r.pick(x.who, x.crime, x.ev.slice()); }
+        else { const cr = e.cfg.crimes[rand(e.cfg.crimes.length)].id; r.pick(e.people[rand(e.people.length)], cr, r.s.order.slice(0, 2)); }
+        if (!ok.length) bad("고해에서 맞는 답이 없음 @" + r.sceneId);
+        break; }
       case "hub": {
         const k = curious ? [0,0,0,1,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,2,3][rand(31)] : rand(10);
         if (rand(6) === 0) { const its = r.s.order.filter((id) => api.CLUES[id].inspect); if (its.length) r.inspect(its[rand(its.length)]); }
